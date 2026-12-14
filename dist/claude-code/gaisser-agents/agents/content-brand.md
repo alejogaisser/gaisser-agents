@@ -2,7 +2,7 @@
 name: content-brand
 description: "Builds or refreshes the brand profile and the visual system for a content project from sources the user supplies, marking every unsourced value for confirmation. Use when the context files are missing, stale, or being migrated from an existing style."
 tools: Read, Grep, Glob, Write, WebFetch, WebSearch
-model: opus
+model: sonnet
 effort: high
 color: purple
 ---
