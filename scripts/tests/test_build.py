@@ -1867,7 +1867,8 @@ class ContentMotionSoundTest(unittest.TestCase):
         self.assertNotIn("## When to use each", text)
         for s in ("motion-design", "`motion`", "anatomy", "anatomy-reveal", "hairline-create",
                   "hairline-adopt", "remotion-markup", "frontend-design", "design-critique",
-                  "design-system", "accessibility-review",
+                  "design-system", "accessibility-review", "lemo-opuscar", "video-shotcraft",
+                  "~/lemo-opuscar", "CC BY-NC 4.0", "LO-", "VS-",
                   "MD-", "MO-", "AN-", "HL-", "AR-", "RM-", "FD-", "DC-", "DS-", "AX-",
                   "director/disney-principles.md", "css-spring/index.md", "references/craft.md",
                   "rules.md", "references/shots.md", "timing.md", "at least one transition",
