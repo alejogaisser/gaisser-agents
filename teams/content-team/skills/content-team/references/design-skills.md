@@ -8,6 +8,8 @@ Look for each skill by name, in this order: the folder named under `## Optional 
 
 If a skill is not installed, skip it, record it in `## Craft sources` as not installed, and its coverage rule is waived.
 
+`lemo-opuscar` keeps its guides in a separate library, not in its skill folder. Find the skill as above, then read its files from the library folder named under `## Optional design skills` in the tool preferences, else `~/lemo-opuscar`. The library exists only after the user has made a film with the skill or cloned it. If it is missing, treat the skill as not installed. Compute the fingerprint on the library folder.
+
 `carrusel-aesthetic` is not digested: its rules already live in the user's `visual-system.md`, which wins.
 
 ## Craft digest
@@ -28,6 +30,10 @@ Refresh rule: at run start compute each found skill's fingerprint with the scrip
 | `design-critique` | `DC-` | `SKILL.md` | 5 |
 | `design-system` | `DS-` | `SKILL.md` | 4 |
 | `accessibility-review` | `AX-` | `SKILL.md` | 5 |
+| `lemo-opuscar` | `LO-` | `DIRECTOR.md`, `TECHNIQUE.md`, `styles/README.md` (relative to the library folder) | 8 (the music grid before the cuts, a reason for every camera move, sound as half the film, the most common failures, the checks before delivery) |
+| `video-shotcraft` | `VS-` | `SKILL.md`, `references/aesthetic-rules.md`, `references/music-beat-sync.md`, `references/sound-design.md`, `references/final-review.md` | 8 (the rhythm and texture rules, the beat grid fit, the riser, impact, and sparkle phrase, no repeated sounds in a burst) |
+
+`video-shotcraft` is written mostly in Chinese. Paraphrase its rules in English, like every other rule in the digest.
 
 ```python
 import hashlib, os, sys
@@ -56,6 +62,17 @@ Run it as `fingerprint.py <skill folder> <relative file>...`. If a skill version
 | `anatomy-reveal` | the reveal vocabulary: tumble in, whip to macro, explode, snap back, hero hold | yes (2-4 h for the object, about 1 h for the film, about 2 min render per film second) |
 | `remotion-markup` | sequencing, timing, transitions, motion blur on whips, text highlights; never renders unless the tool preferences say so | no |
 | `frontend-design`, `design-system`, `design-critique`, `accessibility-review` | layout, token, critique and accessibility principles for stills and pages | no |
+| `lemo-opuscar` | directing craft: story shape, the music grid before the cuts, a reason for every camera move, sound design, and the failures to avoid. When the brief names one of its styles, also read that style's `styles/<folder>/STYLE.md` for that run only (it is not digested) and take its motion, camera, and rhythm, never its palette or type over the visual system | no |
+| `video-shotcraft` | shot vocabulary and aesthetic rules: a hold after each key landing, acceleration rather than constant speed, few full-frame beat hits, one highlight per shot at most; a beat grid fitted to the detected beats; sound phrasing. When the spec uses one of its shot cards, read that card under `references/shots/` for that run only | no (it renders with Remotion; see `## Remotion (optional)`) |
+
+Limits for `lemo-opuscar` and `video-shotcraft`:
+
+- Both are craft only. Never run their setup, render, voice, music, or upload tools, and never download their demos.
+- The `lemo-opuscar` docs (every `.md` file, each `STYLE.md` included) are licensed CC BY-NC 4.0. Paraphrase them into the local digest and the spec. Never copy their text into this plugin, into a run's delivered files, or into anything meant to be shared. Films made with the library belong to the user, commercial use included.
+- Never use a `lemo-opuscar` style that needs an image generator unless the media policy allows generated media. Never draw or reuse its mascot character or any third-party mark that appears in its demos.
+- Neither skill adds a voice: reels stay without narration, whatever the skill suggests.
+- The `video-shotcraft` sound sourcing does not replace `audio-beats.md`: audio comes only from the sources and licences that file allows. Its beat grid rule refines the output of the beat script and never loosens the 1-frame tolerance.
+- A shot card is a motion recipe, not a template. Rebuild it in the GSAP page with the visual system's type and palette, and never copy its demo code or a demo's look.
 
 ## Coverage rules
 
@@ -68,6 +85,8 @@ The visual system and the team's references win on conflict; record each conflic
 5. At least one `RM-` rule shapes the timeline structure of each video.
 6. Stills apply `MD-` staging and hierarchy per page.
 7. Every still page and every carousel page has at least two `LY-` IDs (from `layout-craft.md`) and one `FD-` or `DC-` ID when installed; the critique cites `DC-` when installed.
+8. Every video applies at least one `LO-` rule on rhythm or camera, for example a stated reason for each camera move.
+9. Every video with music or effects applies at least one `VS-` beat or sound rule, and every shot built from a shot card names the card.
 
 ## Craft sources in the spec
 

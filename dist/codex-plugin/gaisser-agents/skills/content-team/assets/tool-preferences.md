@@ -21,6 +21,7 @@ One row per format you use. The format list is yours; add or remove rows freely.
 
 ## Optional design skills
 - Skills folder (leave empty to use the default folders):
+- Lemo-Opuscar library folder (leave empty for `~/lemo-opuscar`):
 - Remotion licence eligibility (only when Remotion is a backend):
 
 ## Allowed remote vendors
