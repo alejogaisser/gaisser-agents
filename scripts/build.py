@@ -11,6 +11,7 @@ Generated (committed, never edited by hand):
   dist/codex/<plugin>/...                    Codex custom agents (TOML) + skills (every team)
   dist/codex-plugin/<plugin>/...             Codex plugin (skills only, every team)
   .agents/plugins/marketplace.json           Codex marketplace
+  dist/roles-manifest.json                   Team and agent roster (consumed by agent-office)
 
 Usage: py -3 scripts/build.py [--root PATH] [--check] [--base-ref REF]
 """
@@ -74,6 +75,8 @@ JUNK_FILES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 GENERATED_DIRS = ["dist/claude-code", "dist/codex", "dist/codex-plugin"]
 CLAUDE_MARKETPLACE_PATH = ".claude-plugin/marketplace.json"
 CODEX_MARKETPLACE_PATH = ".agents/plugins/marketplace.json"
+ROLES_MANIFEST_PATH = "dist/roles-manifest.json"
+ROLES_MANIFEST_SCHEMA = 1
 CODEX_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 
 TEAMS_DIR = "teams"
@@ -714,6 +717,19 @@ def claude_tools(caps):
     return tools
 
 
+def render_roles_manifest(catalog):
+    """Team and agent roster, sorted, without the plugin version."""
+    manifest = {
+        "plugin": catalog["plugin"]["name"],
+        "schema_version": ROLES_MANIFEST_SCHEMA,
+        "teams": [
+            {"team": t, "agents": [{"name": a} for a in sorted(catalog["_teams"][t]["agents"])]}
+            for t in sorted(catalog["teams"])
+        ],
+    }
+    return json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
 def render_outputs(catalog):
     """Return {relative path: content} for every generated file, in catalog order."""
     out = {}
@@ -857,6 +873,7 @@ def render_outputs(catalog):
         "interface": {"displayName": mp["name"].replace("-", " ").title()},
         "plugins": codex_entries,
     })
+    out[ROLES_MANIFEST_PATH] = render_roles_manifest(catalog)
     return out
 
 
