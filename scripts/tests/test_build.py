@@ -450,6 +450,10 @@ class SyncTest(TempRepoCase):
         self.edit_text("dist/roles-manifest.json", lambda t: t.replace("software-architect", "software-other", 1))
         self.assertTrue(has_error(self.check_findings(), "out of date", "dist/roles-manifest.json"))
 
+    def test_missing_roles_manifest(self):
+        (self.root / "dist/roles-manifest.json").unlink()
+        self.assertTrue(has_error(self.check_findings(), "missing", "dist/roles-manifest.json"))
+
     def test_modified_codex_marketplace(self):
         self.edit_text(".agents/plugins/marketplace.json", lambda t: t.replace("gaisser-agents", "other", 1))
         self.assertTrue(has_error(self.check_findings(), "out of date"))

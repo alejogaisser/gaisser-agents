@@ -19,7 +19,7 @@ Sources go through `scripts/build.py` into generated files that are committed an
 - `.claude-plugin/marketplace.json` and `dist/claude-code/<plugin>/` (Claude Code plugin)
 - `dist/codex/<plugin>/` (Codex custom agents as TOML, plus the skills)
 - `dist/codex-plugin/<plugin>/` and `.agents/plugins/marketplace.json` (Codex plugin: skills only, because Codex plugins cannot carry custom agents)
-- `dist/roles-manifest.json` (team and agent roster, read by agent-office's role sync test; changes only when an agent is added, renamed or removed)
+- `dist/roles-manifest.json` (team and agent roster, read by agent-office's role sync test; changes only when an agent is added, renamed or removed, or the plugin is renamed; when it changes, refresh the fixed copy in agent-office, `crates/office-core/tests/fixtures/roles-manifest.json`)
 
 `dist/<tool>/<plugin>/` is one plugin per tool for every team, not one per team.
 
