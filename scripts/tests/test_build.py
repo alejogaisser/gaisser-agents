@@ -112,6 +112,7 @@ class OutputsTest(unittest.TestCase):
         expected = {
             ".claude-plugin/marketplace.json",
             ".agents/plugins/marketplace.json",
+            "dist/roles-manifest.json",
             "dist/claude-code/gaisser-agents/.claude-plugin/plugin.json",
             "dist/claude-code/gaisser-agents/skills/software-team/SKILL.md",
             "dist/codex/gaisser-agents/skills/software-team/SKILL.md",
@@ -444,6 +445,14 @@ class SyncTest(TempRepoCase):
     def test_modified_codex_plugin_file(self):
         self.edit_text("dist/codex-plugin/gaisser-agents/plugin.json", lambda t: re.sub(r'"version": "[^"]+"', '"version": "9.9.9"', t, count=1))
         self.assertTrue(has_error(self.check_findings(), "out of date"))
+
+    def test_modified_roles_manifest(self):
+        self.edit_text("dist/roles-manifest.json", lambda t: t.replace("software-architect", "software-other", 1))
+        self.assertTrue(has_error(self.check_findings(), "out of date", "dist/roles-manifest.json"))
+
+    def test_missing_roles_manifest(self):
+        (self.root / "dist/roles-manifest.json").unlink()
+        self.assertTrue(has_error(self.check_findings(), "missing", "dist/roles-manifest.json"))
 
     def test_modified_codex_marketplace(self):
         self.edit_text(".agents/plugins/marketplace.json", lambda t: t.replace("gaisser-agents", "other", 1))
@@ -930,11 +939,58 @@ class TeamFixture(TempRepoCase):
         return build.render_outputs(catalog)
 
 
+class RolesManifestTest(TeamFixture):
+    def manifest(self):
+        return json.loads(self.outputs()[build.ROLES_MANIFEST_PATH])
+
+    def no_version_key(self, node):
+        if isinstance(node, dict):
+            self.assertNotIn("version", node)
+            for v in node.values():
+                self.no_version_key(v)
+        elif isinstance(node, list):
+            for v in node:
+                self.no_version_key(v)
+
+    def test_matches_sources(self):
+        catalog, _ = build.load_sources(REPO)
+        data = json.loads(build.render_outputs(catalog)[build.ROLES_MANIFEST_PATH])
+        self.assertEqual(sorted(data), ["plugin", "schema_version", "teams"])
+        self.assertEqual(data["plugin"], catalog["plugin"]["name"])
+        self.assertEqual(data["schema_version"], 1)
+        self.assertEqual([t["team"] for t in data["teams"]], sorted(catalog["teams"]))
+        for t in data["teams"]:
+            names = [a["name"] for a in t["agents"]]
+            self.assertEqual(names, sorted(catalog["_teams"][t["team"]]["agents"]))
+        got = {a["name"] for t in data["teams"] for a in t["agents"]}
+        self.assertEqual(got, set(AGENTS + CONTENT_AGENTS + PRODUCT_AGENTS + GAME_AGENTS))
+        self.no_version_key(data)
+
+    def test_bytes_are_canonical(self):
+        catalog, _ = build.load_sources(REPO)
+        text = build.render_outputs(catalog)[build.ROLES_MANIFEST_PATH]
+        self.assertNotIn("\r", text)
+        self.assertTrue(text.endswith("}\n"))
+        self.assertEqual(text, json.dumps(json.loads(text), indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+
+    def test_new_team_appears(self):
+        self.add_team("x-team", ["claude-code"], agent="x-helper")
+        data = self.manifest()
+        teams = {t["team"]: [a["name"] for a in t["agents"]] for t in data["teams"]}
+        self.assertEqual(teams["x-team"], ["x-helper"])
+
+    def test_catalog_order_does_not_matter(self):
+        before = self.outputs()[build.ROLES_MANIFEST_PATH]
+        self.edit_json("catalog.json", lambda d: d["teams"].reverse())
+        self.assertEqual(self.outputs()[build.ROLES_MANIFEST_PATH], before)
+
+
 class Part1Test(TeamFixture):
     def test_t1_clean_repo_and_generated_set(self):
         self.assertEqual(errors_of(self.validate()), [])
         want = {
             ".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json",
+            "dist/roles-manifest.json",
             "dist/claude-code/gaisser-agents/.claude-plugin/plugin.json",
             "dist/claude-code/gaisser-agents/skills/software-team/SKILL.md",
             "dist/codex/gaisser-agents/skills/software-team/SKILL.md",
@@ -958,7 +1014,7 @@ class Part1Test(TeamFixture):
             want.add("dist/%s/gaisser-agents/skills/%s/SKILL.md" % (tool, STC))
             for f in STC_FILES:
                 want.add("dist/%s/gaisser-agents/skills/%s/%s" % (tool, STC, f))
-        self.assertEqual(len(want), 7 + 2 * (len(AGENTS) + len(CONTENT_AGENTS) + len(PRODUCT_AGENTS) + len(GAME_AGENTS)) + 3 * 18 + 3 * 3 + 3 * (1 + len(GAME_FILES)) + 3 * (2 + len(STC_FILES)))
+        self.assertEqual(len(want), 8 + 2 * (len(AGENTS) + len(CONTENT_AGENTS) + len(PRODUCT_AGENTS) + len(GAME_AGENTS)) + 3 * 18 + 3 * 3 + 3 * (1 + len(GAME_FILES)) + 3 * (2 + len(STC_FILES)))
         self.assertEqual(set(self.outputs()), want)
 
     def test_t2_marketplaces_and_renames(self):
@@ -1508,7 +1564,7 @@ class Part2Test(TeamFixture):
         catalog, _ = build.load_sources(REPO)
         outputs = build.render_outputs(catalog)
         on_disk = set(build._generated_files_on_disk(REPO))
-        gen = set(outputs) - {".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"}
+        gen = set(outputs) - {".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json", build.ROLES_MANIFEST_PATH}
         self.assertEqual(on_disk, gen)
 
 
