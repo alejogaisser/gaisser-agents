@@ -24,8 +24,6 @@ A bridge skill connects two teams: it reads one team's files and runs the other 
 | `product-to-build` | `software-team` | `/gaisser-agents:product-to-build docs/product/<slug>/` (Claude Code), `$gaisser-agents:product-to-build` (Codex plugin) or `$product-to-build` (Codex manual install) | Takes a closed product-team run folder, architects the MVP once, splits it into ordered slices with one brief each, waits for your approval, then builds slice by slice with the engineer, the test engineer, and the code reviewer, running independent slices in parallel, with at most 2 fix cycles per slice and a coverage report per acceptance criterion |
 | `ship-to-content` | `content-team` | `/gaisser-agents:ship-to-content <PR, tag, range, or changelog>` (Claude Code), `$gaisser-agents:ship-to-content` (Codex plugin) or `$ship-to-content` (Codex manual install) | Turns a merged PR, tag, commit range, or changelog into reviewed build-in-public drafts: read-only extraction, a redaction step you approve at a ship gate, a light scout, copy, design, QA, and a leak scan. Drafts only, it never posts |
 
-Next: `finance-team`.
-
 Authors edit tool-neutral sources (`catalog.json` and `teams/<team>/`); `scripts/build.py` validates them and generates the per-tool files under `dist/`, plus the marketplace manifests for both tools.
 
 ## Install for Claude Code
@@ -364,7 +362,6 @@ Model choice: the network role runs on Opus because authority and server-side va
 ## Roadmap
 
 - More `content-team` formats, added only when a brief needs them.
-- `finance-team` later.
 - A knowledge team that connects to the project memory, later.
 - More tools as adapters: Antigravity, GitHub Copilot, Cursor, Gemini CLI, OpenCode.
 
