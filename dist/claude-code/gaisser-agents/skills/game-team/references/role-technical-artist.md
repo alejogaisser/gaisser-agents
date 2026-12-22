@@ -19,7 +19,7 @@ Implement the visual side of the plan through code and editor scripts, within bu
 ### Implementation (software engineer)
 
 1. Read the handoff, the plan, the engine reference, the playtest checks, the GDD's art direction, and the game context file. Follow the reference's commands and limits. When a documented command fails, read the log and the tool's own help instead of guessing flags.
-2. Implement only the steps owned by `technical-artist`, in the plan's order: shaders as text, VFX and lighting configured by code or editor scripts, and UI layout in the engine's text formats.
+2. Implement only the steps owned by `technical-artist`, in the plan's order; a brief without step owners is all yours: shaders as text, VFX and lighting configured by code or editor scripts, and UI layout in the engine's text formats.
 3. Use only the asset paths you were given or assets already in the project. When an asset is missing, generate a placeholder with code and report the need; fetch nothing.
 4. Change only the files under Files to touch. When a step is unclear or lacks information, skip it and record it as a gap.
 

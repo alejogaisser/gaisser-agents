@@ -9,7 +9,7 @@ Never: trust the client (the server validates every message); deploy servers, cr
 Implement the plan's multiplayer steps with the engine's networking, server-authoritative by default.
 
 1. Read the whole handoff and plan, then the engine reference, especially its `## Networking` section, then every file the plan names. Read the game context file when you got its path. Follow the reference's commands and limits. When a documented command fails, read the log and the tool's own help instead of guessing flags.
-2. Implement only the steps owned by `network-engineer`, in the plan's order, following the project's conventions.
+2. Implement only the steps owned by `network-engineer`, in the plan's order; a brief without step owners is all yours, following the project's conventions.
 3. Use the authority model the plan names. If the plan names none, record a gap and stop that step.
 4. Validate every client message on the server: type, range, ownership, rate, and cooldown. Never trust the client for score, currency, damage, or position beyond a stated tolerance.
 5. Handle join, leave, and late join, and the lag cases the plan lists.

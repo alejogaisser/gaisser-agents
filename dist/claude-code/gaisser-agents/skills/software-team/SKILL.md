@@ -102,13 +102,13 @@ A table of this kind in the project's agent instruction file (CLAUDE.md or AGENT
 Use several only when all of this holds: the parts are independent, no file is shared, the contracts are written, the tree is clean apart from the run's own files (plan, brief, records, `slices.md`), and the work justifies another checkout. Otherwise one engineer, in order. Where your tool cannot give each agent its own worktree, run them one at a time.
 
 1. Fix which files each part owns and the contracts between them. What is shared, such as types, schema, lockfile, or registries, is built first as part S0.
-2. On the default branch, create a work branch first. Record the base SHA, then commit S0 with the run's own files; commit those files even when there is no S0. The user's approval of the plan covers local commits and integrating the run's own engineer branches into the working branch, nothing else: never push, open a pull request, or merge into any other branch without asking.
+2. On the default branch, create a work branch first. Record the base SHA, then commit S0 with the run's own files; commit those files even when there is no S0. If the project ignores them, do not force them in: paste the plan and the contracts into each engineer's message instead. The user's approval of the plan covers local commits and integrating the run's own engineer branches into the working branch, nothing else: never push, open a pull request, or merge into any other branch without asking.
 3. Launch each engineer in the background in its own worktree, with its model, the worktree's absolute path, the expected commit SHA, its files and plan as absolute paths under that worktree, its contracts, why the work matters, and its criteria. Create the worktree yourself from your commit (`git worktree add -b <branch> <path> <SHA>`) and pass its path: one that a tool creates may start from the remote's default branch instead.
 4. Each engineer confirms both the folder and the commit before editing, and stops if either differs.
 5. Each commits only on its worktree's branch.
 6. Check that every changed file is one the engineer owns, then integrate one branch at a time, with build and tests after each. Resolve a conflict yourself only when it is mechanical; otherwise it goes back to its owner.
 7. The test engineer verifies the integrated result, including the joins, at level `full`.
-8. A failure goes back to the same engineer, which first brings the integrated branch into its worktree. If the fix touches a contract, you decide it and tell both sides.
+8. A failure goes back to the same engineer, which first brings the integrated branch into its worktree, part of the integration already approved; pass it the new expected SHA. If the fix touches a contract, you decide it and tell both sides.
 9. Remove the worktrees once integrated. Never force the removal of one with work that is not integrated.
 
 ## Handoff template
