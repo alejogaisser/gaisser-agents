@@ -1,0 +1,4 @@
+{
+  "name": "software-devops",
+  "description": "DevOps engineer role: CI workflows, build and release scripts, containers, environment templates, versioning, and deploy checklists. Use when the user asks for the devops engineer, or for the infrastructure steps of a plan. Never deploys or touches live systems."
+}

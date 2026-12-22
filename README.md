@@ -8,10 +8,10 @@ Agent teams for Claude Code, Codex, and more. Call a team by domain: each team h
 
 | Team | Call it | Agents | Tools |
 |---|---|---|---|
-| `software-team` | `/gaisser-agents:software-team` (Claude Code), `$gaisser-agents:software-team` (Codex plugin) or `$software-team` (Codex manual install) | `software-architect`, `software-engineer`, `software-test-engineer`; on call: `software-debugger`, `software-diagrammer`, `software-docs-writer`, `software-security-reviewer`, `software-code-reviewer`, `software-performance-reviewer`, `software-devops`, `software-db-engineer` | Claude Code, Codex |
-| `content-team` | `/gaisser-agents:content-team` (Claude Code), `$gaisser-agents:content-team` (Codex plugin) or `$content-team` (Codex manual install) | `content-brand`, `content-scout`, `content-writer`, `content-designer`, `content-qa` | Claude Code, Codex |
-| `product-team` | `/gaisser-agents:product-team` (Claude Code), `$gaisser-agents:product-team` (Codex plugin) or `$product-team` (Codex manual install) | `product-discovery`, `product-spec`, `product-ux`, `product-reviewer` | Claude Code, Codex |
-| `game-team` | `/gaisser-agents:game-team` (Claude Code), `$gaisser-agents:game-team` (Codex plugin) or `$game-team` (Codex manual install) | `game-designer`, `game-programmer`, `game-technical-artist`, `game-qa`; on call: `game-network-engineer` | Claude Code, Codex |
+| `software-team` | `/gaisser-agents:software-team` (Claude Code), `$gaisser-agents:software-team` (Codex plugin) or `$software-team` (Codex manual install) | `software-architect`, `software-engineer`, `software-test-engineer`, `software-code-reviewer`; when needed: `software-debugger`, `software-security-reviewer`; role skills: `software-devops`, `software-db-engineer`, `software-diagrammer`, `software-docs-writer` | Claude Code, Codex |
+| `content-team` | `/gaisser-agents:content-team` (Claude Code), `$gaisser-agents:content-team` (Codex plugin) or `$content-team` (Codex manual install) | `content-scout`, `content-designer`, `content-qa`; role skills: `content-brand`, `content-writer` | Claude Code, Codex |
+| `product-team` | `/gaisser-agents:product-team` (Claude Code), `$gaisser-agents:product-team` (Codex plugin) or `$product-team` (Codex manual install) | `product-discovery`, `product-ux`, `product-reviewer`; role skill: `product-spec` | Claude Code, Codex |
+| `game-team` | `/gaisser-agents:game-team` (Claude Code), `$gaisser-agents:game-team` (Codex plugin) or `$game-team` (Codex manual install) | `game-qa`; design, programming, technical art, and networking are role files in the skill | Claude Code, Codex |
 
 The main conversation runs the team's skill and is the only one that talks to you. The subagents never talk to you and never delegate to each other.
 
@@ -21,7 +21,7 @@ A bridge skill connects two teams: it reads one team's files and runs the other 
 
 | Skill | Team | Call it | What it does |
 |---|---|---|---|
-| `product-to-build` | `software-team` | `/gaisser-agents:product-to-build docs/product/<slug>/` (Claude Code), `$gaisser-agents:product-to-build` (Codex plugin) or `$product-to-build` (Codex manual install) | Takes a closed product-team run folder, splits the MVP into ordered slices with one handoff each, waits for your approval, then builds slice by slice with the architect, engineer, and test engineer, with at most 2 fix cycles per slice and a coverage report per acceptance criterion |
+| `product-to-build` | `software-team` | `/gaisser-agents:product-to-build docs/product/<slug>/` (Claude Code), `$gaisser-agents:product-to-build` (Codex plugin) or `$product-to-build` (Codex manual install) | Takes a closed product-team run folder, architects the MVP once, splits it into ordered slices with one brief each, waits for your approval, then builds slice by slice with the engineer, the test engineer, and the code reviewer, running independent slices in parallel, with at most 2 fix cycles per slice and a coverage report per acceptance criterion |
 | `ship-to-content` | `content-team` | `/gaisser-agents:ship-to-content <PR, tag, range, or changelog>` (Claude Code), `$gaisser-agents:ship-to-content` (Codex plugin) or `$ship-to-content` (Codex manual install) | Turns a merged PR, tag, commit range, or changelog into reviewed build-in-public drafts: read-only extraction, a redaction step you approve at a ship gate, a light scout, copy, design, QA, and a leak scan. Drafts only, it never posts |
 
 Next: `finance-team`.
@@ -114,6 +114,43 @@ For work on a single role, name the scoped agent, for example gaisser-agents:sof
 Small changes (typos, one-line fixes) are made directly, without delegating.
 ```
 
+## Migrating from 4.x
+
+5.0.0 goes from 25 agents to 13. Twelve agents are gone:
+
+| Retired agent | Use instead |
+|---|---|
+| `software-devops` | the `software-devops` skill |
+| `software-db-engineer` | the `software-db-engineer` skill |
+| `software-diagrammer` | the `software-diagrammer` skill |
+| `software-docs-writer` | the `software-docs-writer` skill |
+| `software-performance-reviewer` | `software-code-reviewer`, which now covers performance |
+| `product-spec` | the `product-spec` skill |
+| `content-brand` | the `content-brand` skill |
+| `content-writer` | the `content-writer` skill |
+| `game-designer`, `game-programmer`, `game-network-engineer`, `game-technical-artist` | the `game-team` skill, which reads each role from its own `references/` folder when a run needs it |
+
+- Asking in plain words ("use the db engineer for this migration") now loads the skill, and `/gaisser-agents:software-devops` calls it. Calling a retired agent by its exact name fails with "agent type not found".
+- Remove permission rules such as `Agent(gaisser-agents:software-devops)`; they no longer match anything.
+- Installer users: run `git pull`, re-run the installer with `-Force` (`--force`), then delete the stale agent files by hand, because the installers never delete: `software-{devops,db-engineer,diagrammer,docs-writer,performance-reviewer}.md`, `product-spec.md`, `content-{brand,writer}.md`, and `game-{designer,programmer,network-engineer,technical-artist}.md` in `~/.claude/agents/` and the `.toml` files of the same names in `~/.codex/agents/`. Until you do, the old agents stay callable with their old prompts.
+- The default flow changed: the architect now runs only for large or ambiguous changes. Say "full flow" for architect first. Update your CLAUDE.md or AGENTS.md if it describes the old flow.
+- The plan handoff has a new `Why` field. Older plans without it still work.
+
+### Enforce the prohibitions
+
+An agent's tool list blocked what it could not do. A skill only says it, so its `## Never` section guides the model but does not stop it. To enforce the important ones in Claude Code, add permission rules to your `settings.json`, for example:
+
+```json
+{
+  "permissions": {
+    "deny": ["Bash(docker push *)", "Bash(npm publish *)", "Bash(terraform apply *)", "Bash(kubectl apply *)"],
+    "ask": ["Bash(git push *)", "Bash(gh release create *)"]
+  }
+}
+```
+
+Repeat them as `PowerShell(...)` on Windows. Rules on command text can be worked around, so for databases the real protection is to keep production credentials out of the environment.
+
 ## Migrating from gaisser-agents 3.x
 
 In 4.0.0 the dev team became the software team, and its agents were renamed.
@@ -176,49 +213,68 @@ Existing plans that carry the old marker are still overwritten.
 
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
-| `software-architect` | Writes the plan: handoff with acceptance criteria, design, risks, steps; revises it after design failures; keeps decision records and lessons; never edits project code | opus, effort high; Read, Grep, Glob, Edit, Write, Web | effort high, workspace-write |
-| `software-engineer` | Implements the plan within its files and scope; flags gaps | sonnet, effort high; Read, Grep, Glob, Edit, Write, NotebookEdit, Shell, LSP | effort high, workspace-write |
-| `software-test-engineer` | Checks every acceptance criterion and extra cases, reports per criterion, classifies failures as implementation or design; does not fix production code | sonnet, effort medium; Read, Grep, Glob, Edit, Write, Shell | effort medium, workspace-write |
-| `software-debugger` | Debug: reproduces a bug, isolates its root cause with evidence, leaves a failing reproduction test, and proposes a fix classified as implementation or design; never fixes production code | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
-| `software-diagrammer` | Diagram run: draws Mermaid (and PlantUML when needed) flowchart, sequence, class, state, ER, and C4 diagrams from the code or the plan into `docs/diagrams/`, and checks each one renders with an installed CLI | sonnet, effort medium; Read, Grep, Glob, Edit, Write, Shell | effort medium, workspace-write |
-| `software-docs-writer` | Diagram run: writes and updates the README, guides, reference, architecture overview, and changelog from the code and the diagrams; never edits code | sonnet, effort medium; Read, Grep, Glob, Edit, Write | effort medium, workspace-write |
-| `software-security-reviewer` | Review: injection, auth, secrets, input handling, configuration, and dependencies, with installed scanners; findings by severity with a fix and a cause; never edits files | opus, effort high; Read, Grep, Glob, Shell | effort high, read-only |
-| `software-code-reviewer` | Review: correctness, contracts, test gaps, clarity, and project conventions; findings by severity with a fix and a cause; never edits files | opus, effort high; Read, Grep, Glob, Shell | effort high, read-only |
-| `software-performance-reviewer` | Review: complexity, N+1 queries, indexes, I/O, memory, caching, and bundle size, measured when possible; findings by severity with a fix and a cause; never edits files | sonnet, effort high; Read, Grep, Glob, Shell | effort high, read-only |
-| `software-devops` | Specialist: CI workflows, build and release scripts, containers, environment configuration, and versioning, within a handoff; never deploys | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, Web | effort high, workspace-write |
-| `software-db-engineer` | Specialist: schemas, migrations with rollback, indexes, constraints, and queries, within a handoff; local databases only | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
+| `software-architect` | Large or ambiguous changes: questions the request, checks assumptions by running code, and writes the plan with its handoff and acceptance criteria; keeps decision records and lessons; never edits project code | session model, effort high; every tool of the session except launching agents | effort high, session sandbox |
+| `software-engineer` | Implements a brief, a plan, or one slice; decides the internal design; delivers with build and tests green and evidence per criterion | sonnet (opus for hard parts), effort high; Read, Grep, Glob, Edit, Write, NotebookEdit, Shell, LSP | effort high, workspace-write |
+| `software-test-engineer` | Breaks the change: bad input, permissions, odd states, boundaries, and things that must fail; settles each acceptance criterion with evidence, at a short or full level; does not fix production code | sonnet, effort medium; Read, Grep, Glob, Edit, Write, Shell | effort medium, workspace-write |
+| `software-code-reviewer` | Finds what no test tried: wrong logic, permission and data-ownership checks, broken callers and contracts, tests that cannot fail, scope, and performance backed by a measurement or a cost argument; never edits files | opus, effort high; Read, Grep, Glob, Shell | effort high, read-only |
+| `software-debugger` | Unknown bugs: reproduces the bug, isolates its root cause with evidence, leaves a failing reproduction test, and proposes a fix classified as implementation or design; never fixes production code | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
+| `software-security-reviewer` | Risky changes and on call: injection, auth, secrets, input handling, configuration, and dependencies, with installed scanners; never edits files | opus, effort high; Read, Grep, Glob, Shell | effort high, read-only |
 
-`Shell` is Bash plus PowerShell; `Web` is WebFetch plus WebSearch.
+`Shell` is Bash plus PowerShell.
 
-Skill: `/gaisser-agents:software-team` (short form `/software-team`) in Claude Code, and `$gaisser-agents:software-team` in Codex with the plugin or `$software-team` with the manual install. One plugin carries every team, so installing it installs all of them. The same team also holds the `product-to-build` bridge skill, which builds a closed product plan with the core flow, slice by slice.
+Role skills hold a specialist's know-how without a separate agent. The team passes the skill's path to the engineer, or follows it itself:
+
+| Skill | Used for |
+|---|---|
+| `software-devops` | CI, builds, containers, releases, and environment configuration |
+| `software-db-engineer` | Schemas, migrations, indexes, and queries |
+| `software-diagrammer` | Architecture and behavior diagrams |
+| `software-docs-writer` | README, guides, reference, and changelog |
+
+A table of the same kind in your CLAUDE.md or AGENTS.md wins over this one, and the final report says which skill was used and why.
+
+Skill: `/gaisser-agents:software-team` (short form `/software-team`) in Claude Code, and `$gaisser-agents:software-team` in Codex with the plugin or `$software-team` with the manual install. One plugin carries every team, so installing it installs all of them. The same team also holds the `product-to-build` bridge skill, which builds a closed product plan slice by slice.
 
 How the software team works:
 
-Core flow: `software-architect -> review gate -> software-engineer -> software-test-engineer -> (at most 2 fix cycles) -> record -> final report`.
+| Your change | Route |
+|---|---|
+| Small and not risky: a typo, a one-line fix, or something you are still defining | Made directly, with no agents |
+| Clear and within the current architecture, even across several files | A brief from the main conversation, then `software-engineer`, then `software-test-engineer` and `software-code-reviewer` in parallel |
+| Large or ambiguous: competing designs, a changed contract or data owner, hard to reverse, or several engineers with unclear interfaces | `software-architect`, your approval, the engineer or engineers, then the tester and the reviewer |
+| A bug with an unknown cause | `software-debugger`, then the route its result calls for |
 
-- Groups on call: the core flow is the default, and the other agents run only when you call them. Say "debug" or "why does this fail" for the debugger, which runs before the plan, "diagrams" or "docs" for the diagram run (diagrammer, then docs writer), "review" for the three reviewers in parallel, and "devops" or "db engineer" for a specialist. Name one agent to run it alone, for example "just the security reviewer".
-- Mix freely: "full flow with review", "db engineer and then review", "debug and then the full flow", or "review and diagrams". Stages always run in the order diagnose, plan, build, verify, review, diagram run, record, and stages nobody called are skipped.
-- Review findings rated `critical` or `high` go through the fix loop when the same run built the change; a review on its own only reports and asks before anything is fixed.
-- Modes, recognized in any language: composed run (default), checkpoints ("with checkpoints" or "step by step"), and direct (typos and one-line fixes, no delegation).
-- Handoff: every plan starts with a handoff with the fields Goal, Context, Constraints, Files to touch, Out of scope, and Acceptance criteria. The engineer receives the same handoff.
-- Acceptance criteria are pass or fail checks written before any code exists. The test engineer checks each one, tests extra cases, and reports per criterion (`pass`, `fail`, or `not tested`).
-- Failure routing: `implementation` failures go to the engineer, and `design` failures go to the architect, who revises the plan in place. There are at most 2 fix cycles in total, then the team asks you.
-- Project memory: `docs/decisions/` (one short record per decision) and `docs/lessons-learned.md`. The architect reads them before planning and records new entries after a run. Rename them or turn them off in your CLAUDE.md or AGENTS.md; an existing `docs/adr/` folder is reused.
-- Plan markers: the plan file starts with `<!-- software-team plan -->`; the older `<!-- dev-team plan -->` and `<!-- dev-pipeline plan -->` markers are still recognized. The architect never overwrites a file that lacks all three and writes `docs/plan-<task-slug>.md` instead.
-- The review gate stops for your approval when the plan touches more than 3 files or changes the architecture, and again when a plan is revised.
+- Approval: the team stops before any code when a change touches more than 3 files, changes the architecture, or uses several engineers, and on every large route.
+- Risky changes (permissions, secrets or personal data, money, stored data, concurrency, external input) get the tester at `full` level and `software-security-reviewer`, and the team tells you.
+- Calls: "full flow" forces the large route, "without review" leaves out the code reviewer, "review" runs the security and code reviewers, "debug" runs the debugger, and one role by name runs that agent alone, for example "just the tester" or "only the reviewer". Add "with checkpoints" or "step by step" to stop after every stage.
+- Parallel engineers: up to 3, only for independent parts that share no file, each in its own worktree with written contracts. Approving such a plan allows local commits and integrating the engineers' branches into the work branch; the team never pushes, opens a pull request, or merges into another branch without asking. On Codex they run one at a time.
+- While agents work in the background, the main conversation says who is doing what and stays available.
+- Reviewers get the goal, the criteria, and the files touched, but not the engineer's explanation of its choices. A `critical` or `high` finding is confirmed against the code before it is fixed, and unconfirmed ones are reported as discarded with the reason.
+- Fixes go back to the engineer that wrote the code, and after any fix the suite runs again and the tester re-checks what it could affect. There are at most 2 fix cycles in total, then the team asks you.
+- Handoff: every brief or plan starts with a handoff with the fields Goal, Why, Context, Constraints, Files to touch, Out of scope, and Acceptance criteria.
+- Acceptance criteria are pass or fail checks written before any code exists. The test engineer reports each one (`pass`, `fail`, or `not tested`).
+- Project memory: `docs/decisions/` (one short record per decision) and `docs/lessons-learned.md`. The architect writes them when it ran, otherwise the main conversation does. Rename them or turn them off in your CLAUDE.md or AGENTS.md; an existing `docs/adr/` folder is reused.
+- Plan markers: the plan file starts with `<!-- software-team plan -->`; the older `<!-- dev-team plan -->` and `<!-- dev-pipeline plan -->` markers are still recognized. A file that lacks all three is never overwritten; the plan goes to `docs/plan-<task-slug>.md` instead.
 - It always ends with a five-section report: request and status, changes, flow, tests, review.
-- Single-session fallback: if subagents are disabled or not installed, the skill runs the same stages in the main conversation. You lose separate contexts, per-role model and effort, and per-role tool restrictions.
+- Single-session fallback: if subagents are disabled or not installed, the skill runs the same routes in the main conversation. You lose separate contexts, per-role model and effort, and per-role tool restrictions.
 - On Codex, tool lists become a per-agent sandbox, the model is inherited from the session, and the agents are installed by script.
 
 ### content-team
 
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
-| `content-brand` | Builds or refreshes the profile and visual system from sources you supply and marks unsourced values for confirmation | sonnet, effort high; Read, Grep, Glob, Write, Web | effort high, workspace-write |
 | `content-scout` | Researches in depth (at least 12 dated sources, visual sites such as Pinterest, your image connectors), saves visual and motion references to `scout-refs/`, reads your real material (`material.md`) and platform signals first, then researches the angle you chose, writes hook patterns, states a timing hypothesis; keeps broad evidence apart from your own results | sonnet, effort high; inherits your session's tools, including connectors, read and search only | effort high, workspace-write |
-| `content-writer` | Generates and filters angles (`angles.md`) from your real material, then writes every string of the piece in your voice (hook bank, three drafts, punch-up in `drafts.md`), plus alt text | opus, effort high; Read, Grep, Glob, Write | effort high, workspace-write |
 | `content-designer` | Art-directs each piece, writes a composition and motion spec, and renders the local path from code: stills, fully animated video built with GSAP and captured frame by frame, and reels cut on the beat of licensed music, with optional design-skill scenes | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 | `content-qa` | Records one verdict per check, including motion quality, using machine checks and contact sheets instead of frame-by-frame review; does not fix content | sonnet, effort medium; Read, Grep, Glob, Write, Shell | effort medium, workspace-write |
+
+Brand and copy are role skills that the main conversation applies itself, on your session's model:
+
+| Role skill | What it does |
+|---|---|
+| `content-brand` | Builds or refreshes the profile and visual system from sources you supply and marks unsourced values for confirmation |
+| `content-writer` | Generates and filters angles (`angles.md`) from your real material, then writes every string of the piece in your voice (hook bank, three drafts, punch-up in `drafts.md`), plus alt text |
+
+Both used to be subagents. Ask for them by the same name and the skill loads. A skill cannot restrict tools, so its prohibitions guide the model and do not block it. In `ship-to-content`, the copy is written by a general-purpose subagent with a clean context that follows `content-writer` and never receives the diff. Manual installs keep the old agent files until you delete `content-brand` and `content-writer` from `~/.claude/agents/` or `~/.codex/agents/`.
 
 Video renders need Node.js 18 or later and ffmpeg on your path; the designer installs GSAP and Playwright into each run's `code/` folder. The creative flow is: brief, material and signals, ideation, an Angle gate where you pick one of three finalists before any research or copy is spent, research, copy, then design and QA; the method lives in `creative-process.md`. The designer builds every piece on your installed design skills through a cached craft digest in `team-context/content-team/`, and follows the layout guide `layout-craft.md` with one critique pass against the scout's references. Music is optional: the scout sources it only from Openverse with CC0, public domain, or CC BY licences, and the designer detects beats offline with librosa on Python 3.14 or a Python 3.12 venv; without them the reel is silent and the gap is reported. The designer's guides (`motion-design.md`, `kinetic-typography.md`, `video-pipeline.md`, `visual-fx.md`, `design-skills.md`, `layout-craft.md`, `audio-beats.md`) and the scout's `scout-research.md` ship in the skill's `references/` folder, and `visual-system.md` has an optional `## 10. Motion` slot for your own motion rules.
 
@@ -229,37 +285,43 @@ Skill: `/gaisser-agents:content-team` (short form `/content-team`) in Claude Cod
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
 | `product-discovery` | Researches the problem behind an idea: users, today's workarounds, competitors, and evidence labelled `evidence`, `signal`, or `assumption`, plus the riskiest assumptions and how to test them; writes `brief.md` | sonnet, effort high; Read, Grep, Glob, Write, Web | effort high, workspace-write |
-| `product-spec` | Cuts the MVP and writes `spec.md`: user stories, Later, Out of scope, at most 3 success metrics with targets, and testable acceptance criteria in the software team's format | opus, effort high; Read, Grep, Glob, Edit, Write | effort high, workspace-write |
 | `product-ux` | Designs flows, screens, states, microcopy, and accessibility notes, builds a self-contained clickable `ux/prototype.html`, and critiques its own rendered screens | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 | `product-reviewer` | Reviews the whole plan as a skeptic, traces every story to criteria and screens, and returns a `closed` or `open` verdict with findings routed to discovery, spec, UX, or you; never edits the plan | opus, effort medium; Read, Grep, Glob, Write | effort medium, workspace-write |
+
+The spec is a role skill: the main conversation writes it with `product-spec`, which cuts the MVP and produces `spec.md` with user stories, Later, Out of scope, at most 3 success metrics with targets, and testable acceptance criteria in the software team's format. `product-reviewer` still reviews it with a clean context. `product-spec` used to be a subagent: ask for it by the same name and the skill loads. A skill cannot restrict tools, so its prohibitions guide the model and do not block it. Manual installs keep the old agent file until you delete `product-spec` from `~/.claude/agents/` or `~/.codex/agents/`.
 
 The UX designer follows `references/ui-craft.md` (design tokens in one `:root` block, states, an accessibility floor, `#screen=` links) and screenshots its own prototype with your installed Chrome or Edge, and the reviewer checks that visual contract.
 
 Skill: `/gaisser-agents:product-team` (short form `/product-team`) in Claude Code, and `$gaisser-agents:product-team` in Codex with the plugin or `$product-team` with the manual install. A run asks up to 5 intake questions, writes everything to `docs/product/<slug>/`, stops for your approval after the problem, the MVP scope, and the design, and allows at most 2 fix cycles after the review. The team plans and never builds: the final report hands the run folder to the `product-to-build` bridge skill, which slices the MVP and builds it with the software team. An optional `team-context/product-team/product.md` (template under the skill's `assets/`) gives every run your product's context.
 
-Model choice follows Anthropic's model guide: the stages where judgment matters most (cutting scope and reviewing) run on Opus, and discovery, which is mostly research synthesis, and the prototype, which is mostly code and copy generation, run on Sonnet. The reviewer runs at effort medium, the current Opus default, because it reads a short, finished plan instead of researching.
+Model choice follows Anthropic's model guide: reviewing, where judgment matters most, runs on Opus, and discovery, which is mostly research synthesis, and the prototype, which is mostly code and copy generation, run on Sonnet. The spec is written in the main conversation, on your session's model. The reviewer runs at effort medium, the current Opus default, because it reads a short, finished plan instead of researching.
 
 ### game-team
 
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
-| `game-designer` | Designs original games: writes the GDD with pitch, pillars, core loop, mechanics with tunable numbers, controls, and a scope cut to a first playable, plus playtest questions; never writes code | opus, effort high; Read, Grep, Glob, Edit, Write, Web | effort high, workspace-write |
-| `game-programmer` | Implements the plan in the detected engine: gameplay code, engine-free logic with unit tests, and editor scripts that generate scenes, prefabs, and levels; compiles headless and flags gaps | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, LSP | effort high, workspace-write |
-| `game-technical-artist` | Implements shaders, VFX, lighting, UI layout, and import settings through code, within budgets; provided or free licensed assets only, each recorded in `credits.md`; never generates art | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, Web | effort high, workspace-write |
 | `game-qa` | Verifies every acceptance criterion with the engine's test tools and headless runs, measures frame time and memory, writes a manual playtest checklist, and classifies failures as implementation or design; does not fix production code | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
-| `game-network-engineer` | On call: implements the plan's authority model, replication, RPCs or remote events with server-side validation, and lag handling | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 
-Skill: `/gaisser-agents:game-team` (short form `/game-team`) in Claude Code, and `$gaisser-agents:game-team` in Codex with the plugin or `$game-team` with the manual install.
+The other kinds of work are role files under the skill's `references/`, read only when a run needs them. A role file cannot restrict tools, so each one states its prohibitions.
+
+| Role file | What it covers | Who runs it |
+|---|---|---|
+| `role-designer.md` | Writes the GDD with pitch, pillars, core loop, mechanics with tunable numbers, controls, and a scope cut to a first playable, plus playtest questions; never writes code | the main conversation, with you |
+| `role-programmer.md` | Gameplay code, engine-free logic with unit tests, and editor scripts that generate scenes, prefabs, and levels | `software-engineer` (borrowed) |
+| `role-network.md` | On call: authority model, replication, RPCs or remote events with server-side validation, and lag handling | `software-engineer` (borrowed), on opus |
+| `role-technical-artist.md` | Shaders, VFX, lighting, UI layout, and import settings through code, within budgets; provided or free licensed assets only, each recorded in `credits.md`; never generates art | the main conversation sources and licenses assets; `software-engineer` implements |
+
+Skill: `/gaisser-agents:game-team` (short form `/game-team`) in Claude Code, and `$gaisser-agents:game-team` in Codex with the plugin or `$game-team` with the manual install. Asking for one role, for example just the designer, runs that role alone.
 
 - Engine detection: the skill detects Unity, Unreal, Godot, Roblox (with Rojo), web engines, or another engine from the project's files, and passes only that engine's reference (`engine-*.md` under the skill's `references/`) to the agents. The references hold the verified build, test, and editor commands, and anything unverified is labelled.
-- Core flow: `game-designer -> design gate -> software-architect -> review gate -> game-programmer and game-technical-artist -> game-qa -> (at most 2 fix cycles) -> record -> final report`.
-- Borrowed agents: the plan stage uses the software team's `software-architect`; on call the skill also borrows the debugger, the reviewers, `software-devops`, and the diagram run. They are named in plain text, and a test keeps the shared handoff template identical in both skills.
+- Core flow: `design (main, with you) -> design gate -> software-architect -> review gate -> software-engineer with the role files -> game-qa and software-code-reviewer -> (at most 2 fix cycles) -> record -> final report`. The two verification reports are merged into one list, and critical and high findings are confirmed against the code before a fix cycle.
+- Borrowed agents: the software team's `software-architect` plans, `software-engineer` builds, and `software-code-reviewer` reviews code quality and performance beside QA. On call the skill also borrows `software-debugger` and `software-security-reviewer`, and it follows the `software-devops`, `software-diagrammer`, and `software-docs-writer` skills. The agents are named in plain text, and a test keeps the shared handoff template identical in both skills.
 - Modes: composed run, checkpoints, jam (for a game jam or hackathon: a one-page GDD, a first playable in about a quarter of the time, increments, and a freeze point), single role, and direct.
 - Limits: agents are strong at code, editor scripts, tests, command-line builds, and text formats, and weak at visual editing and art. The team generates scenes and levels from scripts, and puts what only a human can see on a playtest checklist. An engine MCP server is an optional editor bridge, never required.
 - Originality: the team builds original games and never recreates a specific game's name, characters, art, music, levels, or look.
 - Files: the game documents live in `docs/game/` in your project, and an optional `team-context/game-team/game.md` (template under the skill's `assets/`) holds the engine path, budgets, license policy, and jam rules.
 
-Model choice follows Anthropic's model guide: the designer runs on Opus because deciding what is fun and what to cut is the riskiest judgment, the network engineer runs on Opus because authority and server-side validation mistakes become exploits, and the programmer, technical artist, and QA run on Sonnet at effort high, because engine code, shaders, and test runs with long logs are easy to get subtly wrong.
+Model choice: the network role runs on Opus because authority and server-side validation mistakes become exploits, the borrowed builders otherwise keep the engineer's default, QA runs on Sonnet at effort high because test runs with long logs are easy to get subtly wrong, and the design is written by the main conversation on your session's model.
 
 ## Manual install details
 
@@ -289,7 +351,7 @@ Model choice follows Anthropic's model guide: the designer runs on Opus because 
 
 ## Security and permissions
 
-- Claude Code: every agent has an explicit tool allowlist. Plugin agents cannot set permission modes, hooks, or MCP servers.
+- Claude Code: every agent has an explicit tool allowlist, except `software-architect` and `content-scout`, which use the session's tools. Plugin agents cannot set permission modes, hooks, or MCP servers.
 - Agents marked as using the session's tools get every tool of the session, including MCP tools, except launching other agents.
 - Codex: each agent has a `sandbox_mode` (`read-only` or `workspace-write`) and your approval settings apply. Subagents inherit the session's sandbox.
 

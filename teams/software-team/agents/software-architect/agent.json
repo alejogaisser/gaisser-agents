@@ -1,7 +1,7 @@
 {
   "name": "software-architect",
-  "description": "Designs the solution before any code is written and saves an implementation plan to docs/plan.md: a handoff with testable acceptance criteria, then design, risks, and steps. Keeps the project's decision records and lessons learned. Use proactively for new features, refactors, and architecture decisions. Never edits project code.",
-  "capabilities": ["read", "edit", "write", "web"],
-  "model": "deep",
+  "description": "Architects a change before it is built: questions the request, looks at the whole system, checks assumptions by running code, and saves a plan with testable acceptance criteria to docs/plan.md. Keeps decision records and lessons. Use for large or ambiguous changes: competing designs, a changed contract or data owner, or a choice that is hard to reverse. Never edits project code.",
+  "capabilities": "inherit",
+  "model": "session",
   "effort": "high"
 }

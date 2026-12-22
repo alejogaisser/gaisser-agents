@@ -1,7 +1,0 @@
-{
-  "name": "content-writer",
-  "description": "Generates and filters content angles from the user's real material, then writes every string of the chosen piece in the project's voice: hook bank, drafts, punch-up, post text, captions, carousel and video copy, alt text. Use for ideation before the angle gate and for copy after it.",
-  "capabilities": ["read", "write"],
-  "model": "deep",
-  "effort": "high"
-}

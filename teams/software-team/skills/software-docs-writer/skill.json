@@ -1,0 +1,4 @@
+{
+  "name": "software-docs-writer",
+  "description": "Writes and updates technical documentation from the code: README, setup and usage guides, API reference, architecture overview, changelog, migration notes. Use when the user asks for docs or a diagram run, after the diagrams. Never edits project code."
+}

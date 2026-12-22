@@ -1,6 +1,6 @@
 {
   "name": "software-engineer",
-  "description": "Implements an existing plan (docs/plan.md or a plan path you pass) step by step, within the handoff's files to touch and scope, following the project's conventions, and flags gaps instead of improvising. Use after the architect has produced a plan, or to apply fixes reported by the test engineer.",
+  "description": "Implements a change from a brief, a plan, or one slice of a plan: decides the internal design, keeps the contracts and limits, and delivers with build and tests green and evidence for each acceptance criterion. Use to write code after a brief or a plan exists, or to fix failures that the test engineer or a reviewer reports.",
   "capabilities": ["read", "edit", "write", "notebook", "shell", "lsp"],
   "model": "standard",
   "effort": "high"
