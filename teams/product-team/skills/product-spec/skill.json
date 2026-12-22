@@ -1,0 +1,4 @@
+{
+  "name": "product-spec",
+  "description": "Turns an approved product brief into a lean spec.md: user stories, a cut MVP, out of scope, success metrics, and testable acceptance criteria. Use when writing or revising the spec of a product run, after the brief is approved or to apply review findings."
+}

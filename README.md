@@ -8,9 +8,9 @@ Agent teams for Claude Code, Codex, and more. Call a team by domain: each team h
 
 | Team | Call it | Agents | Tools |
 |---|---|---|---|
-| `software-team` | `/gaisser-agents:software-team` (Claude Code), `$gaisser-agents:software-team` (Codex plugin) or `$software-team` (Codex manual install) | `software-architect`, `software-engineer`, `software-test-engineer`, `software-code-reviewer`; when needed: `software-debugger`, `software-security-reviewer` | Claude Code, Codex |
-| `content-team` | `/gaisser-agents:content-team` (Claude Code), `$gaisser-agents:content-team` (Codex plugin) or `$content-team` (Codex manual install) | `content-brand`, `content-scout`, `content-writer`, `content-designer`, `content-qa` | Claude Code, Codex |
-| `product-team` | `/gaisser-agents:product-team` (Claude Code), `$gaisser-agents:product-team` (Codex plugin) or `$product-team` (Codex manual install) | `product-discovery`, `product-spec`, `product-ux`, `product-reviewer` | Claude Code, Codex |
+| `software-team` | `/gaisser-agents:software-team` (Claude Code), `$gaisser-agents:software-team` (Codex plugin) or `$software-team` (Codex manual install) | `software-architect`, `software-engineer`, `software-test-engineer`, `software-code-reviewer`; when needed: `software-debugger`, `software-security-reviewer`; role skills: `software-devops`, `software-db-engineer`, `software-diagrammer`, `software-docs-writer` | Claude Code, Codex |
+| `content-team` | `/gaisser-agents:content-team` (Claude Code), `$gaisser-agents:content-team` (Codex plugin) or `$content-team` (Codex manual install) | `content-scout`, `content-designer`, `content-qa`; role skills: `content-brand`, `content-writer` | Claude Code, Codex |
+| `product-team` | `/gaisser-agents:product-team` (Claude Code), `$gaisser-agents:product-team` (Codex plugin) or `$product-team` (Codex manual install) | `product-discovery`, `product-ux`, `product-reviewer`; role skill: `product-spec` | Claude Code, Codex |
 | `game-team` | `/gaisser-agents:game-team` (Claude Code), `$gaisser-agents:game-team` (Codex plugin) or `$game-team` (Codex manual install) | `game-designer`, `game-programmer`, `game-technical-artist`, `game-qa`; on call: `game-network-engineer` | Claude Code, Codex |
 
 The main conversation runs the team's skill and is the only one that talks to you. The subagents never talk to you and never delegate to each other.
@@ -244,11 +244,18 @@ How the software team works:
 
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
-| `content-brand` | Builds or refreshes the profile and visual system from sources you supply and marks unsourced values for confirmation | sonnet, effort high; Read, Grep, Glob, Write, Web | effort high, workspace-write |
 | `content-scout` | Researches in depth (at least 12 dated sources, visual sites such as Pinterest, your image connectors), saves visual and motion references to `scout-refs/`, reads your real material (`material.md`) and platform signals first, then researches the angle you chose, writes hook patterns, states a timing hypothesis; keeps broad evidence apart from your own results | sonnet, effort high; inherits your session's tools, including connectors, read and search only | effort high, workspace-write |
-| `content-writer` | Generates and filters angles (`angles.md`) from your real material, then writes every string of the piece in your voice (hook bank, three drafts, punch-up in `drafts.md`), plus alt text | opus, effort high; Read, Grep, Glob, Write | effort high, workspace-write |
 | `content-designer` | Art-directs each piece, writes a composition and motion spec, and renders the local path from code: stills, fully animated video built with GSAP and captured frame by frame, and reels cut on the beat of licensed music, with optional design-skill scenes | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 | `content-qa` | Records one verdict per check, including motion quality, using machine checks and contact sheets instead of frame-by-frame review; does not fix content | sonnet, effort medium; Read, Grep, Glob, Write, Shell | effort medium, workspace-write |
+
+Brand and copy are role skills that the main conversation applies itself, on your session's model:
+
+| Role skill | What it does |
+|---|---|
+| `content-brand` | Builds or refreshes the profile and visual system from sources you supply and marks unsourced values for confirmation |
+| `content-writer` | Generates and filters angles (`angles.md`) from your real material, then writes every string of the piece in your voice (hook bank, three drafts, punch-up in `drafts.md`), plus alt text |
+
+Both used to be subagents. Ask for them by the same name and the skill loads. A skill cannot restrict tools, so its prohibitions guide the model and do not block it. In `ship-to-content`, the copy is written by a general-purpose subagent with a clean context that follows `content-writer` and never receives the diff. Manual installs keep the old agent files until you delete `content-brand` and `content-writer` from `~/.claude/agents/` or `~/.codex/agents/`.
 
 Video renders need Node.js 18 or later and ffmpeg on your path; the designer installs GSAP and Playwright into each run's `code/` folder. The creative flow is: brief, material and signals, ideation, an Angle gate where you pick one of three finalists before any research or copy is spent, research, copy, then design and QA; the method lives in `creative-process.md`. The designer builds every piece on your installed design skills through a cached craft digest in `team-context/content-team/`, and follows the layout guide `layout-craft.md` with one critique pass against the scout's references. Music is optional: the scout sources it only from Openverse with CC0, public domain, or CC BY licences, and the designer detects beats offline with librosa on Python 3.14 or a Python 3.12 venv; without them the reel is silent and the gap is reported. The designer's guides (`motion-design.md`, `kinetic-typography.md`, `video-pipeline.md`, `visual-fx.md`, `design-skills.md`, `layout-craft.md`, `audio-beats.md`) and the scout's `scout-research.md` ship in the skill's `references/` folder, and `visual-system.md` has an optional `## 10. Motion` slot for your own motion rules.
 
@@ -259,15 +266,16 @@ Skill: `/gaisser-agents:content-team` (short form `/content-team`) in Claude Cod
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
 | `product-discovery` | Researches the problem behind an idea: users, today's workarounds, competitors, and evidence labelled `evidence`, `signal`, or `assumption`, plus the riskiest assumptions and how to test them; writes `brief.md` | sonnet, effort high; Read, Grep, Glob, Write, Web | effort high, workspace-write |
-| `product-spec` | Cuts the MVP and writes `spec.md`: user stories, Later, Out of scope, at most 3 success metrics with targets, and testable acceptance criteria in the software team's format | opus, effort high; Read, Grep, Glob, Edit, Write | effort high, workspace-write |
 | `product-ux` | Designs flows, screens, states, microcopy, and accessibility notes, builds a self-contained clickable `ux/prototype.html`, and critiques its own rendered screens | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 | `product-reviewer` | Reviews the whole plan as a skeptic, traces every story to criteria and screens, and returns a `closed` or `open` verdict with findings routed to discovery, spec, UX, or you; never edits the plan | opus, effort medium; Read, Grep, Glob, Write | effort medium, workspace-write |
+
+The spec is a role skill: the main conversation writes it with `product-spec`, which cuts the MVP and produces `spec.md` with user stories, Later, Out of scope, at most 3 success metrics with targets, and testable acceptance criteria in the software team's format. `product-reviewer` still reviews it with a clean context. `product-spec` used to be a subagent: ask for it by the same name and the skill loads. A skill cannot restrict tools, so its prohibitions guide the model and do not block it. Manual installs keep the old agent file until you delete `product-spec` from `~/.claude/agents/` or `~/.codex/agents/`.
 
 The UX designer follows `references/ui-craft.md` (design tokens in one `:root` block, states, an accessibility floor, `#screen=` links) and screenshots its own prototype with your installed Chrome or Edge, and the reviewer checks that visual contract.
 
 Skill: `/gaisser-agents:product-team` (short form `/product-team`) in Claude Code, and `$gaisser-agents:product-team` in Codex with the plugin or `$product-team` with the manual install. A run asks up to 5 intake questions, writes everything to `docs/product/<slug>/`, stops for your approval after the problem, the MVP scope, and the design, and allows at most 2 fix cycles after the review. The team plans and never builds: the final report hands the run folder to the `product-to-build` bridge skill, which slices the MVP and builds it with the software team. An optional `team-context/product-team/product.md` (template under the skill's `assets/`) gives every run your product's context.
 
-Model choice follows Anthropic's model guide: the stages where judgment matters most (cutting scope and reviewing) run on Opus, and discovery, which is mostly research synthesis, and the prototype, which is mostly code and copy generation, run on Sonnet. The reviewer runs at effort medium, the current Opus default, because it reads a short, finished plan instead of researching.
+Model choice follows Anthropic's model guide: reviewing, where judgment matters most, runs on Opus, and discovery, which is mostly research synthesis, and the prototype, which is mostly code and copy generation, run on Sonnet. The spec is written in the main conversation, on your session's model. The reviewer runs at effort medium, the current Opus default, because it reads a short, finished plan instead of researching.
 
 ### game-team
 

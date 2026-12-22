@@ -27,8 +27,9 @@ AGENTS = CORE_AGENTS + ON_CALL_AGENTS
 # Roles of the software team that are skills, not agents, and the agents retired in 5.0.0.
 ROLE_SKILLS = ("software-devops", "software-db-engineer", "software-diagrammer", "software-docs-writer")
 RETIRED = ROLE_SKILLS + ("software-performance-reviewer",)
-CONTENT_AGENTS = ("content-brand", "content-scout", "content-writer", "content-designer", "content-qa")
-PRODUCT_AGENTS = ("product-discovery", "product-spec", "product-ux", "product-reviewer")
+CONTENT_AGENTS = ("content-scout", "content-designer", "content-qa")
+CONTENT_ROLE_SKILLS = ("content-brand", "content-writer")
+PRODUCT_AGENTS = ("product-discovery", "product-ux", "product-reviewer")
 PRODUCT_FILES = ("assets/product.md", "references/ui-craft.md")
 GAME_AGENTS = ("game-designer", "game-programmer", "game-technical-artist", "game-qa", "game-network-engineer")
 GAME_ENGINES = ("unity", "unreal", "godot", "roblox", "web", "generic")
@@ -591,18 +592,23 @@ class ContentTeamTest(unittest.TestCase):
         assert catalog is not None, findings
         cls.outputs = build.render_outputs(catalog)
 
-    def test_five_agents_in_both_target_trees(self):
+    def test_agents_in_both_target_trees(self):
         for a in CONTENT_AGENTS:
             self.assertIn("dist/claude-code/gaisser-agents/agents/%s.md" % a, self.outputs)
             self.assertIn("dist/codex/gaisser-agents/agents/%s.toml" % a, self.outputs)
             self.assertNotIn("dist/codex-plugin/gaisser-agents/agents/%s.toml" % a, self.outputs)
 
-    def test_skill_references_the_five_agents(self):
+    def test_skill_references_agents_and_role_skills(self):
         claude = self.outputs["dist/claude-code/gaisser-agents/skills/content-team/SKILL.md"]
         codex = self.outputs["dist/codex/gaisser-agents/skills/content-team/SKILL.md"]
         for a in CONTENT_AGENTS:
             self.assertIn("gaisser-agents:%s" % a, claude)
             self.assertIn(a.replace("-", "_"), codex)
+        for name in CONTENT_ROLE_SKILLS:
+            self.assertIn("`%s`" % name, claude)
+            self.assertIn("`%s`" % name, codex)
+            self.assertNotIn("gaisser-agents:%s" % name, claude)
+            self.assertNotIn(name.replace("-", "_"), codex)
 
     def test_skill_states_the_scout_section_rule(self):
         for tool in ("claude-code", "codex"):
@@ -1801,7 +1807,7 @@ class BridgeSkillsTest(unittest.TestCase):
             self.assertIn("`%s`" % name, ptb_codex)
         self.assertNotIn("gaisser-agents:", ptb_codex)
         self.assertIn("`gaisser-agents:software-architect`", ptb_claude)
-        for name in ("content_writer", "content_designer", "content_qa", "content_scout"):
+        for name in ("content_designer", "content_qa", "content_scout"):
             self.assertIn("`%s`" % name, stc_codex)
         for key, text in self.outputs.items():
             if "/skills/%s/" % PTB in key or "/skills/%s/" % STC in key:
@@ -2072,9 +2078,25 @@ class ShipToContentTest(TempRepoCase):
         self.edit_json(self.SKILL + "/skill.json", lambda d: d["agents"].append("software-architect"))
         self.assertTrue(has_error(build.validate(self.root), "does not belong to the same team"))
 
+    def test_copy_delegation_excludes_the_diff(self):
+        step = re.search(r"^\d+\. \*\*Copy\.\*\*(.*?)(?=^\d+\. \*\*)", self.text, re.S | re.M).group(1)
+        self.assertIn("general-purpose subagent with a clean context", step)
+        self.assertIn("never a fork or continuation of this conversation", step)
+        sent = step.split("Send it only these", 1)[1].split("Never send", 1)[0]
+        for needle in ("../content-writer/SKILL.md", "ship.md", "brief.md", "scout.md", "profile.md",
+                       "visual-system.md", "creative-process.md"):
+            self.assertIn(needle, sent)
+        self.assertNotRegex(sent, r"(?i)\bdiff\b|\bcode\b|command output|PR or changelog")
+        self.assertIn("Never send the diff", step)
+        self.assertIn("run no commands", step)
+        self.assertNotIn("{{agent:content-writer}}", self.text)
+        self.assertIn("\n## Leak scan\n", read(REPO, self.SKILL + "/references/redaction-checks.md"))
+        self.assertIn("**Leak scan.**", self.text)
+
     def test_content_prompts_accept_ship(self):
-        for name in ("content-writer", "content-qa"):
-            text = read(REPO, "teams/content-team/agents/%s/prompt.md" % name)
+        for name, rel in (("content-writer", "skills/content-writer/instructions.md"),
+                          ("content-qa", "agents/content-qa/prompt.md")):
+            text = read(REPO, "teams/content-team/" + rel)
             self.assertIn("ship.md", text)
             for sentence in re.split(r"(?<=[.])\s+", text):
                 if "ship.md" in sentence:
@@ -2301,16 +2323,15 @@ class CreativeProcessTest(unittest.TestCase):
             self.assertIn(s, playbook)
 
     def test_writer(self):
-        prompt = read(REPO, self.CT + "/agents/content-writer/prompt.md")
+        prompt = read(REPO, self.CT + "/skills/content-writer/instructions.md")
         for s in ("creative-process.md", "angles.md", "drafts.md", "## Hook bank",
                   "## Punch-up log", "ideation", "M-"):
             self.assertIn(s, prompt)
-        self.assertIn("- Write only `copy.md`, `angles.md`, and `drafts.md` in the run folder.", prompt)
-        meta = json.loads(read(REPO, self.CT + "/agents/content-writer/agent.json"))
-        self.assertEqual((meta["model"], meta["effort"]), ("deep", "high"))
-        self.assertEqual(meta["capabilities"], ["read", "write"])
+        self.assertIn("- Never write any file but `copy.md`, `angles.md`, and `drafts.md` in the run folder.",
+                      prompt)
+        meta = json.loads(read(REPO, self.CT + "/skills/content-writer/skill.json"))
         self.assertIn("angle", meta["description"])
-        self.assertTrue(40 <= len(meta["description"]) <= 400)
+        self.assertTrue(40 <= len(meta["description"]) <= 300)
 
     def test_orchestrator(self):
         text = read(REPO, self.CT + "/skills/content-team/instructions.md")

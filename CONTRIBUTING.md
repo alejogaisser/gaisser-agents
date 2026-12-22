@@ -42,6 +42,8 @@ Commit sources and regenerated outputs together. CI fails when they are out of s
 
 ## 5. Add an agent
 
+A role deserves to be an agent only when it needs a context of its own, for at least one of these: independent verification (a reviewer or tester that did not write the work), real parallelism, or heavy intermediate output that would flood the main conversation. A role that only adds procedure and knowledge is a role skill (section 9): a separate agent would add a handoff that loses context.
+
 1. Create `teams/<team>/agents/<name>/agent.json` with `name`, `description` (40 to 400 chars, containing "Use "), `capabilities`, `model`, and optionally `effort` (forbidden when the model tier is `fast`).
 2. Create `teams/<team>/agents/<name>/prompt.md` with the template: starts with "You are", then the headings `## When invoked`, `## Process`, `## Output format`, `## Boundaries` in that order, 25 to 80 lines, ending with the two standard Boundaries bullets.
 3. The agent name must start with the team's `agentPrefix` from `team.json`. Agent names are flat inside the plugin and unique across the whole catalog.
@@ -87,9 +89,24 @@ Add an entry to `renames` in `catalog.json`: the old plugin name maps to the cur
 
 ## 9. Skills
 
+| Kind | How it is recognized | Example |
+|---|---|---|
+| Entry | named like the team, one per team | `software-team` |
+| Bridge | named `<from>-to-<to>` | `product-to-build` |
+| Role | starts with the team's `agentPrefix` and is not the entry skill | `product-spec` |
+
+A role skill holds the procedure and knowledge of a role; the main conversation applies it, or an agent that is given the path of its `SKILL.md`. The build checks its contract:
+
+- `description` of 40 to 300 chars containing "Use ", and no `agents` key, so no agent tokens.
+- `instructions.md` starts with `# <Role>`, has `## When to use`, `## How to work`, `## Checks`, `## Never`, and `## Report` in that order, and is at most 120 lines.
+- One of the first 10 lines starts with "Never " and states the key prohibitions, so they survive compaction.
+- A name is an agent or a skill, never both, and the README mentions every skill.
+
+A skill cannot restrict tools: write every prohibition in `## Never`. Write it for the main conversation and for a subagent: ask the user when talking to them, otherwise report the open question.
+
 - `teams/<team>/skills/<name>/skill.json`: `name`, `description` (40 to 1024 chars), optional `argumentHint`, `modelInvocable`, and `agents` (which must belong to the same team).
 - `teams/<team>/skills/<name>/instructions.md`: the body. Refer to agents with `{{agent:NAME}}` tokens; they render as `<plugin>:NAME` for Claude Code and `NAME` (hyphens to underscores) for Codex. Every token must name an agent listed in `skill.json`.
-- Keep a single-session fallback section so the skill works without subagents.
+- Entry and bridge skills keep a single-session fallback section so they work without subagents.
 - Limits: 500 lines, 1024-character description.
 - Skill files: `assets/` and `references/` are flat folders of text files only (`md`, `txt`, `json`, `csv`, `yaml`, `yml`, lowercase kebab-case names), at most 64 KiB each, and are copied verbatim into every generated plugin.
 - Project context files convention: teams never ship personal or brand data (voice, people, palettes, fonts, photos). The entry skill declares them in a `## Project context` section (file, default path, template, required). The default path is `team-context/<team>/<file>.md`, overridable in the project's CLAUDE.md or AGENTS.md. If a required file is missing, the skill copies its template from `assets/`, asks the user to fill it in, and stops; the resolved paths are passed to every subagent. Binary inputs such as fonts stay in the user's project and `.gitignore` excludes font files.
