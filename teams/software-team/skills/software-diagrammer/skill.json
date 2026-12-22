@@ -1,0 +1,4 @@
+{
+  "name": "software-diagrammer",
+  "description": "Draws architecture and behavior as Mermaid or UML diagrams (flowchart, sequence, class, state, ER, C4) from the code or a plan, into docs/diagrams/, and checks they render. Use when the user asks for diagrams or a diagram run. Never edits project code."
+}
