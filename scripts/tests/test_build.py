@@ -30,6 +30,7 @@ RETIRED = ROLE_SKILLS + ("software-performance-reviewer",)
 CONTENT_AGENTS = ("content-scout", "content-designer", "content-qa")
 CONTENT_ROLE_SKILLS = ("content-brand", "content-writer")
 PRODUCT_AGENTS = ("product-discovery", "product-ux", "product-reviewer")
+PRODUCT_ROLE_SKILLS = ("product-spec",)
 PRODUCT_FILES = ("assets/product.md", "references/ui-craft.md")
 GAME_AGENTS = ("game-qa",)
 GAME_ROLES = ("designer", "programmer", "network", "technical-artist")
@@ -58,10 +59,10 @@ def _rmtree(path):
 
 
 def role_skill_outputs():
-    """Generated files of the role skills present in the sources (a test below requires all of them)."""
+    """Generated files of every role skill, in the three trees."""
     return {"dist/%s/gaisser-agents/skills/%s/SKILL.md" % (tool, name)
-            for tool in ("claude-code", "codex", "codex-plugin") for name in ROLE_SKILLS
-            if (REPO / "teams/software-team/skills" / name).is_dir()}
+            for tool in ("claude-code", "codex", "codex-plugin")
+            for name in ROLE_SKILLS + CONTENT_ROLE_SKILLS + PRODUCT_ROLE_SKILLS}
 
 
 def installed_items():

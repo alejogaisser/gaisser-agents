@@ -116,7 +116,7 @@ Small changes (typos, one-line fixes) are made directly, without delegating.
 
 ## Migrating from 4.x
 
-5.0.0 makes the software team smaller. Five agents are gone:
+5.0.0 goes from 25 agents to 13. Twelve agents are gone:
 
 | Retired agent | Use instead |
 |---|---|
@@ -125,12 +125,31 @@ Small changes (typos, one-line fixes) are made directly, without delegating.
 | `software-diagrammer` | the `software-diagrammer` skill |
 | `software-docs-writer` | the `software-docs-writer` skill |
 | `software-performance-reviewer` | `software-code-reviewer`, which now covers performance |
+| `product-spec` | the `product-spec` skill |
+| `content-brand` | the `content-brand` skill |
+| `content-writer` | the `content-writer` skill |
+| `game-designer`, `game-programmer`, `game-network-engineer`, `game-technical-artist` | the `game-team` skill, which reads each role from its own `references/` folder when a run needs it |
 
 - Asking in plain words ("use the db engineer for this migration") now loads the skill, and `/gaisser-agents:software-devops` calls it. Calling a retired agent by its exact name fails with "agent type not found".
 - Remove permission rules such as `Agent(gaisser-agents:software-devops)`; they no longer match anything.
-- Installer users: run `git pull`, re-run the installer with `-Force` (`--force`), then delete the stale agent files by hand, because the installers never delete: `software-{devops,db-engineer,diagrammer,docs-writer,performance-reviewer}.md` in `~/.claude/agents/` and the `.toml` files of the same names in `~/.codex/agents/`. Until you do, the old agents stay callable with their old prompts.
+- Installer users: run `git pull`, re-run the installer with `-Force` (`--force`), then delete the stale agent files by hand, because the installers never delete: `software-{devops,db-engineer,diagrammer,docs-writer,performance-reviewer}.md`, `product-spec.md`, `content-{brand,writer}.md`, and `game-{designer,programmer,network-engineer,technical-artist}.md` in `~/.claude/agents/` and the `.toml` files of the same names in `~/.codex/agents/`. Until you do, the old agents stay callable with their old prompts.
 - The default flow changed: the architect now runs only for large or ambiguous changes. Say "full flow" for architect first. Update your CLAUDE.md or AGENTS.md if it describes the old flow.
 - The plan handoff has a new `Why` field. Older plans without it still work.
+
+### Enforce the prohibitions
+
+An agent's tool list blocked what it could not do. A skill only says it, so its `## Never` section guides the model but does not stop it. To enforce the important ones in Claude Code, add permission rules to your `settings.json`, for example:
+
+```json
+{
+  "permissions": {
+    "deny": ["Bash(docker push *)", "Bash(npm publish *)", "Bash(terraform apply *)", "Bash(kubectl apply *)"],
+    "ask": ["Bash(git push *)", "Bash(gh release create *)"]
+  }
+}
+```
+
+Repeat them as `PowerShell(...)` on Windows. Rules on command text can be worked around, so for databases the real protection is to keep production credentials out of the environment.
 
 ## Migrating from gaisser-agents 3.x
 

@@ -116,9 +116,9 @@ A skill cannot restrict tools: write every prohibition in `## Never`. Write it f
 ## 10. Built and planned teams
 
 - `software-team`: built. Architect, engineer, test engineer, and code reviewer for code changes, a debugger and a security reviewer when needed, and role skills for devops, databases, diagrams, and docs, on both targets.
-- `content-team`: built. Five roles (scout, writer, designer, brand, QA) for social content, on both targets. Local coded rendering is the default path; remote design tools are optional.
-- `product-team`: built. Discovery, spec, UX, and reviewer take an idea to a closed product plan with three approval gates, on both targets. It plans only and hands the spec to `software-team`.
-- `game-team`: built. Designer, programmer, technical artist, QA, and an on-call network engineer for original games in any engine, with per-engine references and the software team's architect borrowed for planning, on both targets.
+- `content-team`: built. Three agents (scout, designer, QA) and two role skills (brand, writer) for social content, on both targets. Local coded rendering is the default path; remote design tools are optional.
+- `product-team`: built. Three agents (discovery, UX, reviewer) and one role skill (spec) take an idea to a closed product plan with three approval gates, on both targets. It plans only and hands the spec to `software-team`.
+- `game-team`: built. One agent (QA) and four role files (designer, programmer, technical artist, network) for original games in any engine, with per-engine references and the software team's agents borrowed for planning, building, and review, on both targets.
 - Bridge skills: `product-to-build` (in `software-team`) builds a closed product plan slice by slice, and `ship-to-content` (in `content-team`) turns shipped work into reviewed content drafts.
 - `finance-team`: to be designed with the owner first.
 
