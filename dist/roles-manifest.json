@@ -25,19 +25,7 @@
     {
       "agents": [
         {
-          "name": "game-designer"
-        },
-        {
-          "name": "game-network-engineer"
-        },
-        {
-          "name": "game-programmer"
-        },
-        {
           "name": "game-qa"
-        },
-        {
-          "name": "game-technical-artist"
         }
       ],
       "team": "game-team"

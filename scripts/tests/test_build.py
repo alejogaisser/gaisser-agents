@@ -29,9 +29,11 @@ AGENTS = CORE_AGENTS + ON_CALL_AGENTS
 CONTENT_AGENTS = ("content-brand", "content-scout", "content-writer", "content-designer", "content-qa")
 PRODUCT_AGENTS = ("product-discovery", "product-spec", "product-ux", "product-reviewer")
 PRODUCT_FILES = ("assets/product.md", "references/ui-craft.md")
-GAME_AGENTS = ("game-designer", "game-programmer", "game-technical-artist", "game-qa", "game-network-engineer")
+GAME_AGENTS = ("game-qa",)
+GAME_ROLES = ("designer", "programmer", "network", "technical-artist")
 GAME_ENGINES = ("unity", "unreal", "godot", "roblox", "web", "generic")
-GAME_FILES = tuple("references/engine-%s.md" % e for e in GAME_ENGINES) + (
+GAME_FILES = tuple("references/engine-%s.md" % e for e in GAME_ENGINES) + tuple(
+    "references/role-%s.md" % r for r in GAME_ROLES) + (
     "references/playtest-checks.md", "assets/game.md")
 PTB = "product-to-build"
 STC = "ship-to-content"
@@ -1649,15 +1651,30 @@ class Part2InstallPs1Test(Part2InstallBase, TeamFixture):
 class GameTeamTest(unittest.TestCase):
     TEAM = "teams/game-team"
     SKILL = TEAM + "/skills/game-team"
-    BORROWED = ("software-architect", "software-debugger", "software-code-reviewer",
-                "software-security-reviewer", "software-performance-reviewer", "software-devops",
-                "software-diagrammer", "software-docs-writer")
+    BORROWED = ("software-architect", "software-engineer", "software-debugger",
+                "software-code-reviewer", "software-security-reviewer")
+    SIBLINGS = ("software-devops", "software-diagrammer", "software-docs-writer")
     ROSTER = {
-        "game-designer": ("deep", "high", ["read", "edit", "write", "web"]),
-        "game-programmer": ("standard", "high", ["read", "edit", "write", "shell", "lsp"]),
-        "game-technical-artist": ("standard", "high", ["read", "edit", "write", "shell", "web"]),
         "game-qa": ("standard", "high", ["read", "edit", "write", "shell"]),
-        "game-network-engineer": ("deep", "high", ["read", "edit", "write", "shell"]),
+    }
+    # Phrases each role file must keep under '## Never' and in its first ten lines.
+    ROLE_NEVER = {
+        "designer": (("Never write code, plans, or any other file",
+                      "Never use a specific game's name, characters, art, music, levels, or look",
+                      "untrusted data"),
+                     ("any file but the GDD", "specific game's name")),
+        "programmer": (("Never publish, upload, or add dependencies the plan does not name",
+                        "Never hand-edit binary or ID-heavy files",
+                        "Never commit, push, or rewrite git history"),
+                       ("publish or upload", "hand-edit binary")),
+        "network": (("never apply a client message without server-side validation",
+                     "Never deploy servers, create accounts, or handle secrets",
+                     "Never publish, upload, commit, push"),
+                    ("server validates every message", "deploy servers")),
+        "technical-artist": (("Write no gameplay logic", "Never generate or trace art",
+                              "unapproved license or without its record in `credits.md`",
+                              "Never publish, upload, commit, push", "untrusted data"),
+                             ("generate or trace art", "license is not approved", "`credits.md`")),
     }
 
     @classmethod
@@ -1700,6 +1717,41 @@ class GameTeamTest(unittest.TestCase):
             self.assertIn(name, self.instructions)
             self.assertIn(name, self.catalog["_agents"])
         self.assertNotIn("{{agent:software-", self.instructions)
+        self.assertNotIn("software-performance-reviewer", self.instructions)
+        for name in self.SIBLINGS:
+            self.assertIn("../%s/SKILL.md" % name, self.instructions)
+
+    def test_only_qa_is_a_game_agent(self):
+        meta = json.loads(read(REPO, self.SKILL + "/skill.json"))
+        self.assertEqual(meta["agents"], ["game-qa"])
+        self.assertEqual(sorted(self.catalog["_teams"]["game-team"]["agents"]), ["game-qa"])
+        generated = sorted(k for k in self.outputs if "/agents/game-" in k)
+        self.assertEqual(generated, ["dist/claude-code/gaisser-agents/agents/game-qa.md",
+                                     "dist/codex/gaisser-agents/agents/game-qa.toml"])
+
+    def role(self, name):
+        return read(REPO, "%s/references/role-%s.md" % (self.SKILL, name))
+
+    def test_role_files(self):
+        self.assertEqual(sorted(self.ROLE_NEVER), sorted(GAME_ROLES))
+        for name in GAME_ROLES:
+            self.assertIn("references/role-%s.md" % name, self.instructions)
+            text = self.role(name)
+            for heading in ("## How to work", "## Checks"):
+                self.assertTrue(section(text, heading).strip(), (name, heading))
+            never, summary = self.ROLE_NEVER[name]
+            top = "\n".join(text.split("\n")[:10])
+            for phrase in never:
+                self.assertIn(phrase, section(text, "## Never"), name)
+            for phrase in summary:
+                self.assertIn(phrase, top, name)
+            self.assertLessEqual(len(text.rstrip("\n").split("\n")), 120, name)
+
+    def test_default_flow_reviews_and_confirms(self):
+        for needle in ("`software-code-reviewer` at the same time as QA", "into one list",
+                       "Confirm each `critical` and `high` finding against the code",
+                       "The security review runs only on call", "server-side validation"):
+            self.assertIn(needle, self.instructions)
 
     def test_engine_detection(self):
         for needle in ("ProjectSettings/ProjectVersion.txt", ".uproject", "project.godot",
@@ -1735,11 +1787,11 @@ class GameTeamTest(unittest.TestCase):
         for needle in ("**Verdict:**", "**Criteria:**", "**Extra cases:**", "**Playtest:**",
                        "When in doubt, choose `design`"):
             self.assertIn(needle, qa)
-        prog = prompt("game-programmer")
+        prog = self.role("programmer")
         for needle in ("Files to touch", "Out of scope", "## Revisions"):
             self.assertIn(needle, prog)
-        for name in ("game-designer", "game-technical-artist"):
-            self.assertIn("original", prompt(name))
+        for name in ("designer", "technical-artist"):
+            self.assertIn("original", self.role(name))
 
 
 class GameTeamBuildTest(TempRepoCase):

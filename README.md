@@ -11,7 +11,7 @@ Agent teams for Claude Code, Codex, and more. Call a team by domain: each team h
 | `software-team` | `/gaisser-agents:software-team` (Claude Code), `$gaisser-agents:software-team` (Codex plugin) or `$software-team` (Codex manual install) | `software-architect`, `software-engineer`, `software-test-engineer`; on call: `software-debugger`, `software-diagrammer`, `software-docs-writer`, `software-security-reviewer`, `software-code-reviewer`, `software-performance-reviewer`, `software-devops`, `software-db-engineer` | Claude Code, Codex |
 | `content-team` | `/gaisser-agents:content-team` (Claude Code), `$gaisser-agents:content-team` (Codex plugin) or `$content-team` (Codex manual install) | `content-brand`, `content-scout`, `content-writer`, `content-designer`, `content-qa` | Claude Code, Codex |
 | `product-team` | `/gaisser-agents:product-team` (Claude Code), `$gaisser-agents:product-team` (Codex plugin) or `$product-team` (Codex manual install) | `product-discovery`, `product-spec`, `product-ux`, `product-reviewer` | Claude Code, Codex |
-| `game-team` | `/gaisser-agents:game-team` (Claude Code), `$gaisser-agents:game-team` (Codex plugin) or `$game-team` (Codex manual install) | `game-designer`, `game-programmer`, `game-technical-artist`, `game-qa`; on call: `game-network-engineer` | Claude Code, Codex |
+| `game-team` | `/gaisser-agents:game-team` (Claude Code), `$gaisser-agents:game-team` (Codex plugin) or `$game-team` (Codex manual install) | `game-qa`; design, programming, technical art, and networking are role files in the skill | Claude Code, Codex |
 
 The main conversation runs the team's skill and is the only one that talks to you. The subagents never talk to you and never delegate to each other.
 
@@ -243,23 +243,28 @@ Model choice follows Anthropic's model guide: the stages where judgment matters 
 
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
-| `game-designer` | Designs original games: writes the GDD with pitch, pillars, core loop, mechanics with tunable numbers, controls, and a scope cut to a first playable, plus playtest questions; never writes code | opus, effort high; Read, Grep, Glob, Edit, Write, Web | effort high, workspace-write |
-| `game-programmer` | Implements the plan in the detected engine: gameplay code, engine-free logic with unit tests, and editor scripts that generate scenes, prefabs, and levels; compiles headless and flags gaps | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, LSP | effort high, workspace-write |
-| `game-technical-artist` | Implements shaders, VFX, lighting, UI layout, and import settings through code, within budgets; provided or free licensed assets only, each recorded in `credits.md`; never generates art | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, Web | effort high, workspace-write |
 | `game-qa` | Verifies every acceptance criterion with the engine's test tools and headless runs, measures frame time and memory, writes a manual playtest checklist, and classifies failures as implementation or design; does not fix production code | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
-| `game-network-engineer` | On call: implements the plan's authority model, replication, RPCs or remote events with server-side validation, and lag handling | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 
-Skill: `/gaisser-agents:game-team` (short form `/game-team`) in Claude Code, and `$gaisser-agents:game-team` in Codex with the plugin or `$game-team` with the manual install.
+The other kinds of work are role files under the skill's `references/`, read only when a run needs them. A role file cannot restrict tools, so each one states its prohibitions.
+
+| Role file | What it covers | Who runs it |
+|---|---|---|
+| `role-designer.md` | Writes the GDD with pitch, pillars, core loop, mechanics with tunable numbers, controls, and a scope cut to a first playable, plus playtest questions; never writes code | the main conversation, with you |
+| `role-programmer.md` | Gameplay code, engine-free logic with unit tests, and editor scripts that generate scenes, prefabs, and levels | `software-engineer` (borrowed) |
+| `role-network.md` | On call: authority model, replication, RPCs or remote events with server-side validation, and lag handling | `software-engineer` (borrowed), on opus |
+| `role-technical-artist.md` | Shaders, VFX, lighting, UI layout, and import settings through code, within budgets; provided or free licensed assets only, each recorded in `credits.md`; never generates art | the main conversation sources and licenses assets; `software-engineer` implements |
+
+Skill: `/gaisser-agents:game-team` (short form `/game-team`) in Claude Code, and `$gaisser-agents:game-team` in Codex with the plugin or `$game-team` with the manual install. Asking for one role, for example just the designer, runs that role alone.
 
 - Engine detection: the skill detects Unity, Unreal, Godot, Roblox (with Rojo), web engines, or another engine from the project's files, and passes only that engine's reference (`engine-*.md` under the skill's `references/`) to the agents. The references hold the verified build, test, and editor commands, and anything unverified is labelled.
-- Core flow: `game-designer -> design gate -> software-architect -> review gate -> game-programmer and game-technical-artist -> game-qa -> (at most 2 fix cycles) -> record -> final report`.
-- Borrowed agents: the plan stage uses the software team's `software-architect`; on call the skill also borrows the debugger, the reviewers, `software-devops`, and the diagram run. They are named in plain text, and a test keeps the shared handoff template identical in both skills.
+- Core flow: `design (main, with you) -> design gate -> software-architect -> review gate -> software-engineer with the role files -> game-qa and software-code-reviewer -> (at most 2 fix cycles) -> record -> final report`. The two verification reports are merged into one list, and critical and high findings are confirmed against the code before a fix cycle.
+- Borrowed agents: the software team's `software-architect` plans, `software-engineer` builds, and `software-code-reviewer` reviews code quality and performance beside QA. On call the skill also borrows `software-debugger` and `software-security-reviewer`, and it follows the `software-devops`, `software-diagrammer`, and `software-docs-writer` skills. The agents are named in plain text, and a test keeps the shared handoff template identical in both skills.
 - Modes: composed run, checkpoints, jam (for a game jam or hackathon: a one-page GDD, a first playable in about a quarter of the time, increments, and a freeze point), single role, and direct.
 - Limits: agents are strong at code, editor scripts, tests, command-line builds, and text formats, and weak at visual editing and art. The team generates scenes and levels from scripts, and puts what only a human can see on a playtest checklist. An engine MCP server is an optional editor bridge, never required.
 - Originality: the team builds original games and never recreates a specific game's name, characters, art, music, levels, or look.
 - Files: the game documents live in `docs/game/` in your project, and an optional `team-context/game-team/game.md` (template under the skill's `assets/`) holds the engine path, budgets, license policy, and jam rules.
 
-Model choice follows Anthropic's model guide: the designer runs on Opus because deciding what is fun and what to cut is the riskiest judgment, the network engineer runs on Opus because authority and server-side validation mistakes become exploits, and the programmer, technical artist, and QA run on Sonnet at effort high, because engine code, shaders, and test runs with long logs are easy to get subtly wrong.
+Model choice: the network role runs on Opus because authority and server-side validation mistakes become exploits, the borrowed builders otherwise keep the engineer's default, QA runs on Sonnet at effort high because test runs with long logs are easy to get subtly wrong, and the design is written by the main conversation on your session's model.
 
 ## Manual install details
 
