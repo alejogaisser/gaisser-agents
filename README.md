@@ -177,16 +177,16 @@ Existing plans that carry the old marker are still overwritten.
 | Agent | What it does | Claude Code | Codex |
 |---|---|---|---|
 | `software-architect` | Writes the plan: handoff with acceptance criteria, design, risks, steps; revises it after design failures; keeps decision records and lessons; never edits project code | opus, effort high; Read, Grep, Glob, Edit, Write, Web | effort high, workspace-write |
-| `software-engineer` | Implements the plan within its files and scope; flags gaps | sonnet, effort medium; Read, Grep, Glob, Edit, Write, NotebookEdit, Shell, LSP | effort medium, workspace-write |
+| `software-engineer` | Implements the plan within its files and scope; flags gaps | sonnet, effort high; Read, Grep, Glob, Edit, Write, NotebookEdit, Shell, LSP | effort high, workspace-write |
 | `software-test-engineer` | Checks every acceptance criterion and extra cases, reports per criterion, classifies failures as implementation or design; does not fix production code | sonnet, effort medium; Read, Grep, Glob, Edit, Write, Shell | effort medium, workspace-write |
 | `software-debugger` | Debug: reproduces a bug, isolates its root cause with evidence, leaves a failing reproduction test, and proposes a fix classified as implementation or design; never fixes production code | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 | `software-diagrammer` | Diagram run: draws Mermaid (and PlantUML when needed) flowchart, sequence, class, state, ER, and C4 diagrams from the code or the plan into `docs/diagrams/`, and checks each one renders with an installed CLI | sonnet, effort medium; Read, Grep, Glob, Edit, Write, Shell | effort medium, workspace-write |
 | `software-docs-writer` | Diagram run: writes and updates the README, guides, reference, architecture overview, and changelog from the code and the diagrams; never edits code | sonnet, effort medium; Read, Grep, Glob, Edit, Write | effort medium, workspace-write |
 | `software-security-reviewer` | Review: injection, auth, secrets, input handling, configuration, and dependencies, with installed scanners; findings by severity with a fix and a cause; never edits files | opus, effort high; Read, Grep, Glob, Shell | effort high, read-only |
-| `software-code-reviewer` | Review: correctness, contracts, test gaps, clarity, and project conventions; findings by severity with a fix and a cause; never edits files | sonnet, effort high; Read, Grep, Glob, Shell | effort high, read-only |
+| `software-code-reviewer` | Review: correctness, contracts, test gaps, clarity, and project conventions; findings by severity with a fix and a cause; never edits files | opus, effort high; Read, Grep, Glob, Shell | effort high, read-only |
 | `software-performance-reviewer` | Review: complexity, N+1 queries, indexes, I/O, memory, caching, and bundle size, measured when possible; findings by severity with a fix and a cause; never edits files | sonnet, effort high; Read, Grep, Glob, Shell | effort high, read-only |
 | `software-devops` | Specialist: CI workflows, build and release scripts, containers, environment configuration, and versioning, within a handoff; never deploys | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, Web | effort high, workspace-write |
-| `software-db-engineer` | Specialist: schemas, migrations with rollback, indexes, constraints, and queries, within a handoff; local databases only | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
+| `software-db-engineer` | Specialist: schemas, migrations with rollback, indexes, constraints, and queries, within a handoff; local databases only | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 
 `Shell` is Bash plus PowerShell; `Web` is WebFetch plus WebSearch.
 
@@ -237,7 +237,7 @@ The UX designer follows `references/ui-craft.md` (design tokens in one `:root` b
 
 Skill: `/gaisser-agents:product-team` (short form `/product-team`) in Claude Code, and `$gaisser-agents:product-team` in Codex with the plugin or `$product-team` with the manual install. A run asks up to 5 intake questions, writes everything to `docs/product/<slug>/`, stops for your approval after the problem, the MVP scope, and the design, and allows at most 2 fix cycles after the review. The team plans and never builds: the final report hands the run folder to the `product-to-build` bridge skill, which slices the MVP and builds it with the software team. An optional `team-context/product-team/product.md` (template under the skill's `assets/`) gives every run your product's context.
 
-Model choice follows Anthropic's model guide: the stages where judgment matters most (finding the real problem, cutting scope, and reviewing) run on Opus, and the prototype, which is mostly code and copy generation, runs on Sonnet. The reviewer runs at effort medium, Opus 5.5's default, because it reads a short, finished plan instead of researching.
+Model choice follows Anthropic's model guide: the stages where judgment matters most (cutting scope and reviewing) run on Opus, and discovery, which is mostly research synthesis, and the prototype, which is mostly code and copy generation, run on Sonnet. The reviewer runs at effort medium, the current Opus default, because it reads a short, finished plan instead of researching.
 
 ### game-team
 
@@ -247,7 +247,7 @@ Model choice follows Anthropic's model guide: the stages where judgment matters 
 | `game-programmer` | Implements the plan in the detected engine: gameplay code, engine-free logic with unit tests, and editor scripts that generate scenes, prefabs, and levels; compiles headless and flags gaps | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, LSP | effort high, workspace-write |
 | `game-technical-artist` | Implements shaders, VFX, lighting, UI layout, and import settings through code, within budgets; provided or free licensed assets only, each recorded in `credits.md`; never generates art | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell, Web | effort high, workspace-write |
 | `game-qa` | Verifies every acceptance criterion with the engine's test tools and headless runs, measures frame time and memory, writes a manual playtest checklist, and classifies failures as implementation or design; does not fix production code | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
-| `game-network-engineer` | On call: implements the plan's authority model, replication, RPCs or remote events with server-side validation, and lag handling | sonnet, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
+| `game-network-engineer` | On call: implements the plan's authority model, replication, RPCs or remote events with server-side validation, and lag handling | opus, effort high; Read, Grep, Glob, Edit, Write, Shell | effort high, workspace-write |
 
 Skill: `/gaisser-agents:game-team` (short form `/game-team`) in Claude Code, and `$gaisser-agents:game-team` in Codex with the plugin or `$game-team` with the manual install.
 
@@ -259,7 +259,7 @@ Skill: `/gaisser-agents:game-team` (short form `/game-team`) in Claude Code, and
 - Originality: the team builds original games and never recreates a specific game's name, characters, art, music, levels, or look.
 - Files: the game documents live in `docs/game/` in your project, and an optional `team-context/game-team/game.md` (template under the skill's `assets/`) holds the engine path, budgets, license policy, and jam rules.
 
-Model choice follows Anthropic's model guide: the designer runs on Opus because deciding what is fun and what to cut is the riskiest judgment, and the programmer, technical artist, QA, and network engineer run on Sonnet at effort high, because engine code, shaders, and test runs with long logs are easy to get subtly wrong.
+Model choice follows Anthropic's model guide: the designer runs on Opus because deciding what is fun and what to cut is the riskiest judgment, the network engineer runs on Opus because authority and server-side validation mistakes become exploits, and the programmer, technical artist, and QA run on Sonnet at effort high, because engine code, shaders, and test runs with long logs are easy to get subtly wrong.
 
 ## Manual install details
 
