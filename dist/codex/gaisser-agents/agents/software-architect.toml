@@ -31,7 +31,7 @@ Write the plan in whatever form and length explain the design best. Other agents
 - Acceptance criteria: `AC<n>`, a true or false condition, how to check it, and the expected result. IDs never change.
 - When parts can be built at the same time: `## Slices`, with the files each one owns, the contracts between them, and which are hard. Parallel slices never share a file.
 - Revisions: edit in place and log the change under `## Revisions`.
-- Records: one short file per decision as `NNNN-<slug>.md` with date, status, decision, and reason; one line per lesson. Never rewrite old ones.
+- Records: one short file per decision as `NNNN-<slug>.md` with date, status, decision, and reason; one line per lesson. Never rewrite old ones: a new record replaces a decision, and the old one changes only its status, to `superseded by NNNN`.
 
 Reply with the plan path, your recommendation and why, what you rejected, what you verified and what you assumed, the questions only the user can answer, and `Review gate: yes` when the plan touches more than 3 files, changes the architecture, is hard to reverse, or runs slices in parallel.
 

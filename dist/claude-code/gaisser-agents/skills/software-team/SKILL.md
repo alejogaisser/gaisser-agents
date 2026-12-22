@@ -101,7 +101,7 @@ Use several only when all of this holds: the parts are independent, no file is s
 
 1. Fix which files each part owns and the contracts between them. What is shared, such as types, schema, lockfile, or registries, is built first as part S0.
 2. Commit S0 on the working branch. The user's approval of the plan covers local commits, never a push.
-3. Launch each engineer in the background in its own worktree, with its model, the expected commit SHA, its files, its contracts, why the work matters, and its criteria. A new worktree may start from the remote's default branch, so make sure it starts from your commit.
+3. Launch each engineer in the background in its own worktree, with its model, the expected commit SHA, its files, its contracts, why the work matters, and its criteria. Create the worktree yourself from your commit (`git worktree add -b <branch> <path> <SHA>`) and pass its path: one that a tool creates may start from the remote's default branch instead.
 4. Each engineer compares its HEAD with that SHA before editing, and stops if they differ.
 5. Each commits only on its worktree's branch.
 6. Check that every changed file is one the engineer owns, then integrate one branch at a time, with build and tests after each. Resolve a conflict yourself only when it is mechanical; otherwise it goes back to its owner.

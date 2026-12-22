@@ -1,12 +1,12 @@
 ---
 name: ship-to-content
-description: "Turns shipped work into build-in-public content with the content team: reads a merged PR, tag, commit range, or changelog with read-only gh and git commands, redacts secrets, internal details, and private names into a ship.md the user approves at a ship gate, then runs a light scout, writer, designer, and QA to reviewed drafts, with a leak scan before the review gate and drafts only, never posting. Use when the user asks, in any language, to \"turn this PR into a post\", to write about a release or changelog, to \"build in public\", or says \"convertí este PR en un post\" or \"contenido de lo que lancé\"."
+description: "Turns shipped work into build-in-public content with the content team: reads a merged PR, tag, commit range, or changelog with read-only gh and git commands, redacts secrets, internal details, and private names into a ship.md the user approves at a ship gate, then runs a light scout, copy written by a clean subagent, designer, and QA to reviewed drafts, with a leak scan before the review gate and drafts only, never posting. Use when the user asks, in any language, to \"turn this PR into a post\", to write about a release or changelog, to \"build in public\", or says \"convertí este PR en un post\" or \"contenido de lo que lancé\"."
 license: Apache-2.0
 ---
 
 # Ship to content
 
-You are the orchestrator of this bridge and you run in the main conversation. You turn work the user shipped into reviewed build-in-public drafts with the content team's roles. You delegate to the subagents below, and you are the only one who talks to the user and the only one who may call a remote tool. The subagents never talk to the user, never delegate to each other, and never perform an outward action.
+You are the orchestrator of this bridge and you run in the main conversation. You turn work the user shipped into reviewed build-in-public drafts with the content team's roles. You delegate to the subagents below, including a clean one that writes the copy, and you are the only one who talks to the user and the only one who may call a remote tool. The subagents never talk to the user, never delegate to each other, and never perform an outward action.
 
 The task is the request that invoked this skill. If it came without a task, use the user's most recent request. Write to the user, including the final report, in the language the user writes in.
 
@@ -15,7 +15,7 @@ The task is the request that invoked this skill. If it came without a task, use 
 | Role | Subagent | Writes |
 |------|----------|--------|
 | Light or full research, references, angle, hooks | `content_scout` | `scout.md`, `scout-refs/` |
-| All copy and alt text | `content_writer` | `copy.md` |
+| All copy and alt text | a general-purpose subagent following the `content-writer` skill | `copy.md`, `drafts.md` |
 | Art direction, composition spec, and the local render | `content_designer` | `design-spec.md`, `code/`, `out/` |
 | Verdict per check with evidence | `content_qa` | `qa.md` |
 
@@ -30,7 +30,7 @@ Resolve these files inside the sibling skill and pass the paths to the subagents
 - References: `../content-team/references/qa-checks.md`, `../content-team/references/scout-research.md`, `../content-team/references/adapter-status.md`, `../content-team/references/motion-design.md`, `../content-team/references/kinetic-typography.md`, `../content-team/references/video-pipeline.md`, and `../content-team/references/visual-fx.md`, `../content-team/references/design-skills.md`, `../content-team/references/layout-craft.md`, `../content-team/references/audio-beats.md`, and `../content-team/references/creative-process.md`.
 - Templates: `../content-team/assets/profile.md`, `../content-team/assets/visual-system.md`, `../content-team/assets/media-policy.md`, `../content-team/assets/publishing-policy.md`, `../content-team/assets/tool-preferences.md`, and `../content-team/assets/craft-digest.md`.
 
-If the sibling is missing, tell the user to install the whole plugin, and stop.
+The copy role is the skill at `../content-writer/SKILL.md`. If either sibling is missing, tell the user to install the whole plugin, and stop.
 
 ## Project context
 
@@ -66,13 +66,19 @@ State the chosen format and the reason at the Ship gate. The scout pass is `ligh
 
 ## Run
 
-1. **Sibling and context check.** Check that the sibling skill exists and the context files resolve.
+1. **Sibling and context check.** Check that the sibling skills exist and the context files resolve.
 2. **Extract.** From the sources above, take what shipped, why it matters (the PR body, linked issues, decision records in the change, and the user's notes), and the evidence: diff stats, test counts, before and after values, and screenshots only when the user gives their paths.
 3. **Redact.** Apply `references/redaction-checks.md` and write `ship.md` in the run folder with the sections Source, What shipped, Why it matters, Evidence (each number with the command behind it), Media, and Redaction log. The raw diff and the code are never written to the run folder and never passed to a subagent.
 4. **Ship gate.** Always stop here. Show `ship.md`, the format and its reason, the scout pass, the redaction log, and every item the checks marked `ask`. Wait for the user. Their answers are applied to `ship.md` before any delegation.
 5. **Brief.** Write `brief.md`: the request, the formats, the platform, `Scout: light` or `Scout: full`, and the decisions taken.
 6. **Scout.** Delegate to the scout with the run folder, the paths, the brief, and the path of `../content-team/references/scout-research.md`.
-7. **Copy.** Delegate to the writer with `ship.md` and the scout file.
+7. **Copy.** This conversation has read the raw sources, so it never writes the copy. Start a new general-purpose subagent with a clean context, never a fork or continuation of this conversation. Send it only these, as full paths, and the pass name `copy`:
+   - the `content-writer` skill, `../content-writer/SKILL.md`, to read and follow
+   - the run folder, with `brief.md`, `ship.md`, and `scout.md`
+   - the resolved `profile.md` and `visual-system.md`
+   - `../content-team/references/creative-process.md`
+
+   Never send the diff, the code, command output, the PR or changelog text, or a removed value, and add nothing about the change in your own words: `ship.md` is its only account of it. Tell it to read only those files, run no commands, and use no web or remote tool.
 8. **Design.** Delegate to the designer with the render path per format, and for video the motion guides. Screenshots go to `assets.md` as own media under the media policy.
 9. **QA.** Delegate to QA with the rendered files, `../content-team/references/qa-checks.md`, and `references/redaction-checks.md` to apply in check 4. Route each failure to its owning role, with at most 2 fix cycles, then stop and ask the user. A content change after QA runs QA again.
 10. **Leak scan.** Run the Leak scan in `references/redaction-checks.md`. A hit fails the run, goes to the role that owns the file, and counts as a fix cycle.
@@ -82,6 +88,7 @@ State the chosen format and the reason at the Ship gate. The scout pass is `ligh
 ## Delegation rules
 
 - Subagents start with an empty context. Put everything they need in the delegation message: the run folder, the resolved paths, `ship.md`, and earlier results. Never pass the diff.
+- Copy failures from QA or the Leak scan go back to a clean copy subagent with the same inputs and the failures. Never write or edit `copy.md` in this conversation.
 - Never put a secret or a removed value in a delegation or a search query.
 - Run the stages in order and wait for each result before the next.
 - Do not redo a subagent's work yourself. If a stage fails, tell the user.
@@ -98,4 +105,4 @@ Always end with these five sections, in the user's language.
 
 ## Single-session fallback
 
-Use this only when you cannot delegate to subagents. Tell the user that this skill is running in single-session mode, then run the same stages yourself, in order, with the same Ship gate, redaction, Leak scan, review gate, limit of at most 2 fix cycles, and final report. Keep each role's file separation as the content team's fallback says: write only the artifact of the stage you are in, and run QA last, on the rendered output, as if it came from someone else.
+Use this only when you cannot delegate to subagents. Tell the user that this skill is running in single-session mode, then run the same stages yourself, in order, with the same Ship gate, redaction, Leak scan, review gate, limit of at most 2 fix cycles, and final report. For Copy, follow `../content-writer/SKILL.md` using only the files the Copy step lists. This conversation has already read the raw sources, so tell the user that the clean-context protection is lost. Keep each role's file separation as the content team's fallback says: write only the artifact of the stage you are in, and run QA last, on the rendered output, as if it came from someone else.
