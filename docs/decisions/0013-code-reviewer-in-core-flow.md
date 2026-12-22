@@ -1,6 +1,6 @@
 # 0013. The code reviewer joins the software team's core flow
 
 - Date: 2026-12-22
-- Status: accepted
+- Status: superseded by 0015
 - Decision: The core flow is architect, engineer, then the test engineer and the code reviewer in parallel; "without review" leaves the reviewer out, and direct changes and single-role calls are unchanged. The reviewer gets the goal, the acceptance criteria, and the files touched, but not the engineer's reasoning, and runs no builds or tests. The orchestrator confirms each `critical` or `high` finding against the code, then sends one combined list with the test failures, within the same 2-cycle limit. From 0008 the rest stands: the diagram run, the security and performance reviews, and the specialists run only when called, "review" still runs all three reviewers, calls can be mixed, and stages run in a fixed order with verify and review as one stage.
 - Reason: The test engineer only finds what a test tried. A reviewer with a clean context finds what nobody thought to test, and in past runs on-call reviewers found serious defects that way. It is read-only, so it neither fixes nor defends what it judges and can run beside the test engineer. It raises false alarms, so findings are checked before they cost a fix cycle. The cost is one more agent in every full run.

@@ -55,7 +55,7 @@ CLAUDE_TOOLS = {
     "web": ["WebFetch", "WebSearch"],
 }
 CODEX_WRITE_CAPS = {"edit", "write", "notebook"}
-TIERS = {"deep": "opus", "standard": "sonnet", "fast": "haiku"}
+TIERS = {"deep": "opus", "standard": "sonnet", "fast": "haiku", "session": "inherit"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 COLORS = {"red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"}
 RESERVED_AGENT_NAMES = {

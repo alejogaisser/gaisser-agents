@@ -68,25 +68,10 @@
           "name": "software-code-reviewer"
         },
         {
-          "name": "software-db-engineer"
-        },
-        {
           "name": "software-debugger"
         },
         {
-          "name": "software-devops"
-        },
-        {
-          "name": "software-diagrammer"
-        },
-        {
-          "name": "software-docs-writer"
-        },
-        {
           "name": "software-engineer"
-        },
-        {
-          "name": "software-performance-reviewer"
         },
         {
           "name": "software-security-reviewer"
