@@ -1,0 +1,4 @@
+{
+  "name": "content-brand",
+  "description": "Builds or refreshes a content project's brand profile and visual system from sources the user supplies, marking unsourced values for confirmation. Use when the content context files are missing, stale, or migrating from an existing style."
+}

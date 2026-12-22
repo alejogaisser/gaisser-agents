@@ -2,7 +2,7 @@
   "name": "software-team",
   "displayName": "Software Team",
   "agentPrefix": "software-",
-  "description": "The software team: architect, engineer, and test engineer for the plan, implement, and verify flow, plus groups called on demand and mixed freely: a debugger, diagrams and docs, security, code, and performance review, and devops and database specialists.",
+  "description": "The software team: an architect for large or ambiguous changes, engineers that can work in parallel, a test engineer and a code reviewer on every delegated change, a debugger and a security reviewer, and role skills for devops, databases, diagrams, and docs.",
   "category": "development",
   "keywords": [
     "team",

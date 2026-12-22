@@ -1,6 +1,6 @@
 {
   "name": "software-test-engineer",
-  "description": "Verifies freshly implemented changes against each acceptance criterion in the plan and tests edge cases beyond them, then reports per criterion and classifies each failure as an implementation or design problem. Use after the engineer finishes. Does not fix production code.",
+  "description": "Breaks what was just built: invalid input, permissions, odd states, boundaries, and things that must fail. Settles each acceptance criterion with evidence, at a short or full level, and classifies every failure as implementation or design. Use after the engineer finishes a change. Does not fix production code.",
   "capabilities": ["read", "edit", "write", "shell"],
   "model": "standard",
   "effort": "medium"

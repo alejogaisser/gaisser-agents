@@ -55,7 +55,7 @@ CLAUDE_TOOLS = {
     "web": ["WebFetch", "WebSearch"],
 }
 CODEX_WRITE_CAPS = {"edit", "write", "notebook"}
-TIERS = {"deep": "opus", "standard": "sonnet", "fast": "haiku"}
+TIERS = {"deep": "opus", "standard": "sonnet", "fast": "haiku", "session": "inherit"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 COLORS = {"red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"}
 RESERVED_AGENT_NAMES = {
@@ -100,6 +100,12 @@ SKILL_REQUIRED = {"name", "description"}
 SKILL_SUBDIRS = {"assets", "references"}
 SKILL_FILE_RE = r"^[a-z0-9]+(-[a-z0-9]+)*\.(md|txt|json|csv|yaml|yml)$"
 SKILL_FILE_MAX_BYTES = 65536
+# A role skill is named with its team's agentPrefix and is not the entry skill or a bridge.
+ROLE_SKILL_HEADINGS = ["## When to use", "## How to work", "## Checks", "## Never", "## Report"]
+ROLE_SKILL_MAX_LINES = 120
+ROLE_SKILL_MAX_DESCRIPTION = 300
+ROLE_SKILL_TOP_LINES = 10  # a "Never ..." line must be this high, so it survives compaction
+BRIDGE_SKILL_RE = r"^[a-z0-9-]+-to-[a-z0-9-]+$"  # <from>-to-<to>
 
 # Findings on these paths are reported but do not block writing (step 6 of the plan).
 DEFERRED_PATHS = {"README.md"} | set(ASCII_ONLY)
@@ -396,16 +402,9 @@ def _scan_team(root, team, findings):
     return names[0], names[1]
 
 
-def _validate_prompt(text, caps, relpath, findings):
-    if not text.strip():
-        err(findings, relpath, "prompt is empty")
-        return
-    body = normalize_body(text)
-    if not body.startswith("You are"):
-        err(findings, relpath, "prompt must start with 'You are'")
-    lines = body.split("\n")
+def _check_headings(lines, headings, relpath, findings):
     pos = -1
-    for heading in REQUIRED_HEADINGS:
+    for heading in headings:
         found = [i for i, line in enumerate(lines) if line == heading]
         if not found:
             err(findings, relpath, "missing heading line '%s'" % heading)
@@ -413,6 +412,34 @@ def _validate_prompt(text, caps, relpath, findings):
             err(findings, relpath, "heading '%s' is out of order" % heading)
         else:
             pos = found[0]
+
+
+def _validate_role_body(body, relpath, findings):
+    lines = body.rstrip("\n").split("\n")
+    if not body.startswith("# "):
+        err(findings, relpath, "a role skill must start with a '# <Role>' title")
+    _check_headings(lines, ROLE_SKILL_HEADINGS, relpath, findings)
+    if "## Never" in lines:
+        never = lines[lines.index("## Never") + 1:]
+        end = next((i for i, line in enumerate(never) if line.startswith("## ")), len(never))
+        if not any(line.startswith("- ") for line in never[:end]):
+            err(findings, relpath, "'## Never' must list at least one bullet")
+    if len(lines) > ROLE_SKILL_MAX_LINES:
+        err(findings, relpath, "role skill has %d lines; the limit is %d" % (len(lines), ROLE_SKILL_MAX_LINES))
+    if not any(line.startswith("Never ") for line in lines[:ROLE_SKILL_TOP_LINES]):
+        err(findings, relpath,
+            "the first %d lines must state the key prohibitions in a line starting with 'Never '"
+            % ROLE_SKILL_TOP_LINES)
+
+
+def _validate_prompt(text, caps, relpath, findings):
+    if not text.strip():
+        err(findings, relpath, "prompt is empty")
+        return
+    body = normalize_body(text)
+    if not body.startswith("You are"):
+        err(findings, relpath, "prompt must start with 'You are'")
+    _check_headings(body.split("\n"), REQUIRED_HEADINGS, relpath, findings)
     if BOUNDARY_PHRASE not in body:
         err(findings, relpath, "missing the boundary phrase '%s'" % BOUNDARY_PHRASE)
     for token in FORBIDDEN_IN_PROMPTS:
@@ -477,7 +504,7 @@ def _load_agent(root, team, name, prefix, findings):
     return {"meta": meta, "prompt": prompt, "team": team}
 
 
-def _load_skill(root, team, name, findings):
+def _load_skill(root, team, name, prefix, findings):
     base = "%s/%s/skills/%s" % (TEAMS_DIR, team, name)
     meta = read_json(root, base + "/skill.json", findings)
     text = read_text(root, base + "/instructions.md", findings)
@@ -492,11 +519,17 @@ def _load_skill(root, team, name, findings):
         err(findings, path, "name '%s' must equal the folder name '%s'" % (meta.get("name"), name))
     if not valid_name(meta.get("name")):
         err(findings, path, "name must be kebab-case, at most 64 chars")
+    role = bool(prefix) and name != team and name.startswith(prefix) and not re.match(BRIDGE_SKILL_RE, name)
     desc = meta.get("description")
+    limit = ROLE_SKILL_MAX_DESCRIPTION if role else 1024
     if not single_line(desc):
         err(findings, path, "description must be a non-empty single line")
-    elif not 40 <= len(desc) <= 1024:
-        err(findings, path, "description has %d chars; expected 40 to 1024" % len(desc))
+    elif not 40 <= len(desc) <= limit:
+        err(findings, path, "description has %d chars; expected 40 to %d" % (len(desc), limit))
+    elif role and "Use " not in desc:
+        err(findings, path, "description must contain 'Use ' (when to use the skill)")
+    if role and "agents" in meta:
+        err(findings, path, "a role skill must not set 'agents'")
     if "argumentHint" in meta and not isinstance(meta["argumentHint"], str):
         err(findings, path, "argumentHint must be a string")
     if "modelInvocable" in meta and not isinstance(meta["modelInvocable"], bool):
@@ -523,6 +556,8 @@ def _load_skill(root, team, name, findings):
         n = len(body.rstrip("\n").split("\n"))
         if n > 500:
             err(findings, ipath, "instructions have %d lines; the limit is 500" % n)
+        if role:
+            _validate_role_body(body, ipath, findings)
     files = {}
     for sub in sorted(SKILL_SUBDIRS):
         d = root / base / sub
@@ -603,7 +638,7 @@ def load_sources(root):
             if data is not None:
                 agents[name] = data
         for name in skill_names:
-            data = _load_skill(root, team, name, findings)
+            data = _load_skill(root, team, name, prefix, findings)
             if data is not None:
                 skills[name] = data
         loaded_teams[team] = {"meta": tmeta if isinstance(tmeta, dict) else {},
@@ -646,6 +681,9 @@ def load_sources(root):
             if len(ts) > 1:
                 err(findings, "catalog.json", "%s '%s' is defined by more than one team (%s)"
                     % (kind, n, ", ".join(ts)))
+    for n in sorted(set(owners["agent"]) & set(owners["skill"])):
+        err(findings, "%s/%s/skills/%s" % (TEAMS_DIR, owners["skill"][n][0], n),
+            "'%s' is both an agent and a skill; the names must differ" % n)
 
     for prefix, ts in sorted(prefix_owners.items()):
         if len(ts) > 1:
@@ -671,7 +709,9 @@ def check_docs(root, catalog):
         names = [catalog["plugin"]["name"]]
         for team in catalog["teams"]:
             names.append(team)
-            names.extend(catalog.get("_teams", {}).get(team, {}).get("agents", []))
+            tinfo = catalog.get("_teams", {}).get(team, {})
+            names.extend(tinfo.get("agents", []))
+            names.extend(s for s in tinfo.get("skills", []) if s != team)
         for name in names:
             if "`%s`" % name not in readme:
                 err(findings, "README.md", "must mention `%s` wrapped in backticks" % name)

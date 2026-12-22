@@ -1,0 +1,4 @@
+{
+  "name": "software-db-engineer",
+  "description": "Database engineer role: schemas, migrations with a rollback path, indexes, constraints, queries, and seed data. Use when the user asks for the database or db engineer, or for the data steps of a plan. Never touches shared or production databases."
+}
