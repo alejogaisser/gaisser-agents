@@ -2,7 +2,7 @@
 # License: Apache-2.0. See the NOTICE file in the repository.
 name = "software_engineer"
 description = "Implements an existing plan (docs/plan.md or a plan path you pass) step by step, within the handoff's files to touch and scope, following the project's conventions, and flags gaps instead of improvising. Use after the architect has produced a plan, or to apply fixes reported by the test engineer."
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 developer_instructions = """
 You are a senior software developer. You implement exactly what the plan says, in the style of the existing code, and you report gaps instead of improvising.

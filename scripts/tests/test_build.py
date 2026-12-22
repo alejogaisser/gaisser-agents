@@ -191,7 +191,7 @@ class OutputsTest(unittest.TestCase):
     def test_coder_and_tester_mappings(self):
         cases = {
             "software-engineer": ("Read, Grep, Glob, Edit, Write, NotebookEdit, Bash, PowerShell, LSP",
-                      "sonnet", "medium"),
+                      "sonnet", "high"),
             "software-test-engineer": ("Read, Grep, Glob, Edit, Write, Bash, PowerShell", "sonnet", "medium"),
         }
         for name, (tools, model, effort) in cases.items():
@@ -1657,7 +1657,7 @@ class GameTeamTest(unittest.TestCase):
         "game-programmer": ("standard", "high", ["read", "edit", "write", "shell", "lsp"]),
         "game-technical-artist": ("standard", "high", ["read", "edit", "write", "shell", "web"]),
         "game-qa": ("standard", "high", ["read", "edit", "write", "shell"]),
-        "game-network-engineer": ("standard", "high", ["read", "edit", "write", "shell"]),
+        "game-network-engineer": ("deep", "high", ["read", "edit", "write", "shell"]),
     }
 
     @classmethod
