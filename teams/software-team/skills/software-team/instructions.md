@@ -14,10 +14,10 @@ The team has a core flow and four groups that run only when the user calls them.
 | Core | Plan, revise the plan, and record decisions and lessons | {{agent:software-architect}} |
 | Core | Implement | {{agent:software-engineer}} |
 | Core | Verify against the acceptance criteria | {{agent:software-test-engineer}} |
+| Core, Review | Code correctness review: find what no test tried | {{agent:software-code-reviewer}} |
 | Diagram run | Draw Mermaid and UML diagrams under `docs/diagrams/` | {{agent:software-diagrammer}} |
 | Diagram run | Write and update the documentation | {{agent:software-docs-writer}} |
 | Review | Security review | {{agent:software-security-reviewer}} |
-| Review | Code quality and correctness review | {{agent:software-code-reviewer}} |
 | Review | Performance review | {{agent:software-performance-reviewer}} |
 | Specialist | CI, builds, containers, releases, and environment configuration | {{agent:software-devops}} |
 | Specialist | Schemas, migrations, indexes, and queries | {{agent:software-db-engineer}} |
@@ -32,15 +32,16 @@ Recognize these requests in any language, for example "solo arquitecto", "con ch
 
 | The user says | What runs |
 |---------------|-----------|
-| Nothing special, for a non-trivial change | The full flow: architect, engineer, test engineer |
+| Nothing special, for a non-trivial change | The full flow: architect, engineer, then test engineer and code reviewer at the same time |
+| "without review", "skip the reviewer" | The same run without the code reviewer |
 | "debug", "diagnose", "find the bug", "why does this fail" | The debugger |
 | "diagrams", "diagram run", "document this", "docs" | The diagram run: diagrammer, then docs writer |
 | "review", "code review", "audit this" | The review: security, code, and performance reviewers |
 | "devops", "CI", "pipeline", "Docker", "release" as the agent to use | The devops specialist |
 | "db engineer", "database", "migration", "schema" as the agent to use | The database specialist |
-| One agent by role, such as "architect only", "just the security reviewer", or "only the docs writer" | That agent alone |
+| One agent by role, such as "architect only", "just the tester", "only the reviewer" (the code reviewer), "just the security reviewer", or "only the docs writer" | That agent alone |
 
-Never add a group or an agent the user did not call. When one would clearly help, such as a review after a change to authentication, or the debugger for a bug whose cause is unknown, suggest it in the final report instead.
+The code reviewer is part of the full flow. Never add a group or any other agent the user did not call. When one would clearly help, such as the security reviewer after a change to authentication, or the debugger for a bug whose cause is unknown, suggest it in the final report instead.
 
 ### Mixing
 
@@ -49,12 +50,11 @@ The user can combine any calls, for example "full flow with review", "debug and 
 1. **Diagnose:** the debugger
 2. **Plan:** the architect
 3. **Build:** the engineer and any specialists called
-4. **Verify:** the test engineer
-5. **Review:** the reviewers called
-6. **Diagram run:** the diagrammer and the docs writer called
-7. **Record**, when the architect ran, then the **final report**
+4. **Verify and review:** the test engineer and the reviewers in the run, all at the same time
+5. **Diagram run:** the diagrammer and the docs writer called
+6. **Record**, when the architect ran, then the **final report**
 
-A request for "the full flow" plus another call runs the whole core and the added stages. Within a stage, run only the members called; a group call runs every member.
+A request for "the full flow" plus another call runs the whole core and the added stages. "Full flow with review" adds the security and performance reviewers; the code reviewer is already in the core and runs once. Within a stage, run only the members the run includes; a group call runs every member.
 
 ### Modes
 
@@ -81,16 +81,21 @@ Run only the stages the run includes, in this order. Step 0 is the Diagnose stag
 2. **Architect.** Delegate the task with every constraint you know, the plan path `docs/plan.md`, the memory paths from Project memory, and the handoff template below, copied verbatim. When the run includes specialists, also ask the architect to name the owner of every step: `engineer`, `devops`, or `db-engineer`. For the rest of the run, use the plan path the architect reports.
 3. **Review gate.** If the architect reports `Review gate: yes`, meaning the plan touches more than 3 files or changes the architecture, stop before the Build stage starts: summarize the plan and its acceptance criteria for the user, give the plan path, and wait for approval. Also stop when the architect lists open questions that block the work. If the user asks for changes, send them to the architect and apply the review gate again.
 4. **Build.** Delegate to each build agent in the run with the plan path and the plan's `## Handoff` section, copied verbatim, or with the handoff you filled in. When specialists are in the run, give each agent only the steps it owns, and run them one after another in the plan's order so that no two write at the same time. Build agents implement only what the plan says. If one reports a gap or a step that does not fit the code, stop and ask the user whether to re-plan with the architect or to decide the gap themselves.
-5. **Test engineer.** Delegate with the plan path, the acceptance criteria, and every build agent's list of files touched. The test engineer checks every criterion, tests cases beyond them, and does not fix production code.
-6. **Review.** Delegate to every reviewer in the run at the same time, because they only read. Give each the same target: the files touched in this run when there was a Build stage, otherwise what the user named, otherwise the uncommitted changes. Pass the plan path when there is one. Merge their findings into one list, most severe first, and drop duplicates that point at the same `path:line`.
-7. **Fix loop.** Failures come from the test engineer when it reports `Verdict: fail`, and from `critical` or `high` review findings, but only when this run had a Build stage. Route each one by its cause. If one has no cause, classify it yourself: `implementation` when the code misses a clear and correct requirement, `design` otherwise.
-   - Only `implementation` failures: send them and the plan path to the build agent that wrote the file, or to the engineer when unsure.
+5. **Verify and review.** Launch the test engineer and every reviewer in the run in parallel, then wait for all their reports. Reviewers only read, so they cannot collide with the test engineer's writes.
+   - **Test engineer:** delegate with the plan path, the acceptance criteria, and every build agent's list of files touched. The test engineer checks every criterion, tests cases beyond them, and does not fix production code.
+   - **Reviewers:** give each the same target: the files touched in this run when there was a Build stage, otherwise what the user named, otherwise the uncommitted changes. Add the goal and why the user wants it, the acceptance criteria, and the plan path when there is one. From the build agents' reports pass only the files touched, never the explanation of their choices, so that reviewers judge the code fresh.
+
+   Merge the reviewers' findings into one list, most severe first, and drop duplicates that point at the same `path:line`.
+6. **Fix loop.** Before a `critical` or `high` review finding enters the loop, confirm it against the code: read the cited lines and what they depend on, and check that the input or state it names leads to the wrong result. Discard what you cannot confirm, and keep the reason for the final report. `medium` and `low` findings are not fixed in the loop: list them in the final report.
+
+   Failures are what the test engineer reports with `Verdict: fail` and the confirmed `critical` and `high` findings, but only when this run had a Build stage. Merge them into one combined list with each problem once, so that one fix cycle covers both. Route each one by its cause. If one has no cause, classify it yourself: `implementation` when the code misses a clear and correct requirement, `design` otherwise.
+   - Only `implementation` failures: send the list and the plan path to the build agent that wrote the file, or to the engineer when unsure. When the fault is in a test, say that the test itself is wrong.
    - Any `design` failure: when the architect is in the run, send the design failures and the plan path to the architect to revise the plan, apply the review gate to the revised plan, then send the revision and any `implementation` failures to the build agents. Without the architect, stop and ask the user whether to add a plan or to decide it themselves.
 
-   Then run the test engineer again, when it is in the run, and every reviewer that reported a `critical` or `high` finding. Each pass through this step is one fix cycle, whichever agents it uses. Allow at most 2 fix cycles per run. If failures remain after the second cycle, stop and ask the user how to proceed. `medium` and `low` findings are not fixed in the loop: list them in the final report. In a review without a Build stage, fix nothing: report the findings and ask the user whether to send them to a build agent.
-8. **Diagram run.** Run after every fix, so the diagrams and the documents show the final code. Delegate to the diagrammer with the scope (the files touched in this run, the plan path, or what the user named), then to the docs writer with the same scope and the diagrammer's diagram paths and captions. With only one of them in the run, delegate to that one alone.
-9. **Record.** Delegate to the architect to record the outcome when the plan's `## Memory` section is not `None`, or when the run had a fix cycle, an engineer gap, or a plan the user changed or rejected. Pass the plan path, the memory paths, the debugger's root cause when it ran, the result of each acceptance criterion, what happened in each fix cycle, and the user's decisions. Run this step even when the user ends the run early, and skip it otherwise. Skip it in runs without the architect, unless the user asks to record a decision.
-10. **Final report.** Always finish with the report below.
+   Then run again only what had failures: the test engineer if it reported `fail`, and each reviewer with a confirmed finding. Each pass through this step is one fix cycle, whichever agents it uses. Allow at most 2 fix cycles per run. If failures remain after the second cycle, stop and ask the user how to proceed. In a review without a Build stage, fix nothing: report the findings and ask the user whether to send them to a build agent.
+7. **Diagram run.** Run after every fix, so the diagrams and the documents show the final code. Delegate to the diagrammer with the scope (the files touched in this run, the plan path, or what the user named), then to the docs writer with the same scope and the diagrammer's diagram paths and captions. With only one of them in the run, delegate to that one alone.
+8. **Record.** Delegate to the architect to record the outcome when the plan's `## Memory` section is not `None`, or when the run had a fix cycle, an engineer gap, or a plan the user changed or rejected. Pass the plan path, the memory paths, the debugger's root cause when it ran, the result of each acceptance criterion, what happened in each fix cycle, and the user's decisions. Run this step even when the user ends the run early, and skip it otherwise. Skip it in runs without the architect, unless the user asks to record a decision.
+9. **Final report.** Always finish with the report below.
 
 ## Handoff template
 
@@ -137,10 +142,10 @@ If the project's agent instruction file (CLAUDE.md or AGENTS.md) names other pat
 
 ## Delegation rules
 
-- Subagents start with an empty context. Put everything they need in the delegation message: the task, the plan path, relevant files, constraints, and the results of earlier stages.
-- Run the stages in order. Subagents may run in the background, so wait for each stage's result before you start the next one. The reviewers are the only agents that run at the same time.
+- Subagents start with an empty context. Put everything they need in the delegation message: the task, the plan path, relevant files, constraints, and the results of earlier stages, except what step 5 keeps from the reviewers.
+- Run the stages in order. Subagents may run in the background, so wait for each stage's result before you start the next one. The test engineer and the reviewers are the only agents that run at the same time.
 - Only the architect writes the plan and the project memory. The debugger writes only tests and reproduction scripts, the diagrammer only in its diagrams folder, and the docs writer only in documentation files.
-- Do not redo a subagent's work yourself. If a stage fails or returns nothing useful, tell the user.
+- Do not redo a subagent's work yourself; confirming a `critical` or `high` finding is your check, not a redo. If a stage fails or returns nothing useful, tell the user.
 
 ## Final report
 
@@ -149,8 +154,8 @@ Always end with these five sections, in every mode. For a direct change, one lin
 1. **Request and status:** what was asked, the stages and agents that ran, and the state the program is in now
 2. **Changes:** the files added or modified, and why, including diagrams and documents
 3. **Flow:** how the program's flow changed, meaning the execution sequence and the responsibility of each part
-4. **Tests:** the bug's root cause and reproduction when the debugger ran, the result of each acceptance criterion, the extra cases tested, each reviewer's verdict, and what was not tested
-5. **Review:** risks or decisions the user should look at, including review findings not fixed, criteria changed during the run, new decision records, and any group worth calling next
+4. **Tests:** the bug's root cause and reproduction when the debugger ran, the result of each acceptance criterion, the extra cases tested, each reviewer's verdict, and what was not tested or not reviewed
+5. **Review:** risks or decisions the user should look at, including review findings not fixed, findings discarded as unconfirmed with the reason, reviewer notes worth a look, criteria changed during the run, new decision records, and any group worth calling next
 
 ## Single-session fallback
 
@@ -159,7 +164,6 @@ Use this only when you cannot delegate to subagents, for example because they ar
 0. **Diagnose.** Reproduce the bug, narrow it down to its root cause with evidence, write a failing reproduction test, and propose the fix without applying it. Route the result as the Debugger step of Stages says.
 1. **Plan.** Read the project memory and the relevant code, then write the plan file (`docs/plan.md`; first line `<!-- software-team plan -->`; never overwrite a file whose first line is neither that marker nor one of the older `<!-- dev-team plan -->` and `<!-- dev-pipeline plan -->`). Start it with the handoff template, then add design decisions, risks, ordered steps, open questions, and `## Memory`. Do not change project code in this stage.
 2. **Build.** Re-read the handoff and implement only what the plan says, within Files to touch and following the project's conventions. Record gaps instead of improvising.
-3. **Verify.** Check every acceptance criterion and cases beyond them, and report each criterion's result. Do not fix production code while verifying. Classify each failure as `implementation` or `design` and go back to Build or to Plan, with at most 2 fix cycles in total.
-4. **Review.** Review the target for security, code quality, and performance, as the reviewers would, without editing files. Report findings by severity with `path:line`, a fix, and a cause.
-5. **Diagram run.** Draw the diagrams in Mermaid under `docs/diagrams/`, then update the documentation from the code and the diagrams.
-6. **Record.** Apply the record rule of Stages, with the formats in Project memory.
+3. **Verify and review.** Check every acceptance criterion and cases beyond them, and report each criterion's result. Do not fix production code while verifying. Then, when the run includes reviewers (the full flow includes the code reviewer unless the user said "without review"), review the target as each would, starting from the goal and the criteria rather than your reasons for the code, without editing files. Report findings by severity with `path:line`, a fix, and a cause, and confirm each `critical` or `high` one against the code. Put the failures and the confirmed findings in one list, classify each as `implementation` or `design`, and go back to Build or to Plan, with at most 2 fix cycles in total.
+4. **Diagram run.** Draw the diagrams in Mermaid under `docs/diagrams/`, then update the documentation from the code and the diagrams.
+5. **Record.** Apply the record rule of Stages, with the formats in Project memory.

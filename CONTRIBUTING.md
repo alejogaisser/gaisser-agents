@@ -98,7 +98,7 @@ Add an entry to `renames` in `catalog.json`: the old plugin name maps to the cur
 
 ## 10. Built and planned teams
 
-- `software-team`: built. Architect, engineer, and test engineer for code changes, plus groups called on demand (debugger, diagram run, review, devops and database specialists), on both targets.
+- `software-team`: built. Architect, engineer, test engineer, and code reviewer for code changes, plus groups called on demand (debugger, diagram run, review, devops and database specialists), on both targets.
 - `content-team`: built. Five roles (scout, writer, designer, brand, QA) for social content, on both targets. Local coded rendering is the default path; remote design tools are optional.
 - `product-team`: built. Discovery, spec, UX, and reviewer take an idea to a closed product plan with three approval gates, on both targets. It plans only and hands the spec to `software-team`.
 - `game-team`: built. Designer, programmer, technical artist, QA, and an on-call network engineer for original games in any engine, with per-engine references and the software team's architect borrowed for planning, on both targets.

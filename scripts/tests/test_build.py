@@ -21,10 +21,9 @@ import build  # noqa: E402
 
 GIT_ID = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
 PLUGIN = "gaisser-agents"
-CORE_AGENTS = ("software-architect", "software-engineer", "software-test-engineer")
+CORE_AGENTS = ("software-architect", "software-engineer", "software-test-engineer", "software-code-reviewer")
 ON_CALL_AGENTS = ("software-debugger", "software-diagrammer", "software-docs-writer", "software-security-reviewer",
-                  "software-code-reviewer", "software-performance-reviewer", "software-devops",
-                  "software-db-engineer")
+                  "software-performance-reviewer", "software-devops", "software-db-engineer")
 AGENTS = CORE_AGENTS + ON_CALL_AGENTS
 CONTENT_AGENTS = ("content-brand", "content-scout", "content-writer", "content-designer", "content-qa")
 PRODUCT_AGENTS = ("product-discovery", "product-spec", "product-ux", "product-reviewer")
@@ -1788,7 +1787,8 @@ class BridgeSkillsTest(unittest.TestCase):
         ptb_codex = self.outputs[base % ("codex", PTB)]
         ptb_claude = self.outputs[base % ("claude-code", PTB)]
         stc_codex = self.outputs[base % ("codex", STC)]
-        for name in ("software_architect", "software_engineer", "software_test_engineer"):
+        for name in ("software_architect", "software_engineer", "software_test_engineer",
+                     "software_code_reviewer"):
             self.assertIn("`%s`" % name, ptb_codex)
         self.assertNotIn("gaisser-agents:", ptb_codex)
         self.assertIn("`gaisser-agents:software-architect`", ptb_claude)
@@ -1846,6 +1846,71 @@ class ProductToBuildTest(unittest.TestCase):
     def test_product_team_points_to_bridge(self):
         text = read(REPO, "teams/product-team/skills/product-team/instructions.md")
         self.assertIn("product-to-build", text)
+
+
+class CoreReviewFlowTest(unittest.TestCase):
+    """The code reviewer is the fourth agent of the software team's core flow."""
+
+    SW = "teams/software-team/skills/software-team"
+    PTB_DIR = "teams/software-team/skills/product-to-build"
+    REVIEWER = "teams/software-team/agents/software-code-reviewer/prompt.md"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sw = read(REPO, cls.SW + "/instructions.md")
+        cls.ptb = read(REPO, cls.PTB_DIR + "/instructions.md")
+
+    def assert_all(self, text, needles):
+        for needle in needles:
+            self.assertIn(needle, text, needle)
+
+    def test_core_flow_names_four_agents(self):
+        agents = section(self.sw, "## Agents")
+        core = re.findall(r"^\| Core\b[^|]*\|[^|]*\| \{\{agent:([a-z-]+)\}\} \|$", agents, re.M)
+        self.assertEqual(core, list(CORE_AGENTS))
+        self.assert_all(self.sw, ("architect, engineer, then test engineer and code reviewer",))
+        for skill in (self.SW, self.PTB_DIR):
+            desc = json.loads(read(REPO, skill + "/skill.json"))["description"]
+            self.assertIn("test engineer and code reviewer in parallel", desc, skill)
+        self.assert_all(read(REPO, "README.md"), (
+            "software-engineer -> software-test-engineer and software-code-reviewer in parallel",))
+        self.assert_all(read(REPO, "catalog.json"), ("test engineer, code reviewer)",))
+        self.assert_all(read(REPO, "CONTRIBUTING.md"), ("test engineer, and code reviewer for code changes",))
+
+    def test_verify_and_review_run_in_parallel(self):
+        self.assert_all(self.sw, (
+            "Launch the test engineer and every reviewer in the run in parallel",
+            "4. **Verify and review:**", "the code reviewer is already in the core and runs once"))
+        self.assert_all(self.ptb, ("launch the test engineer and the code reviewer in parallel",))
+
+    def test_reviewer_does_not_get_the_engineers_reasoning(self):
+        self.assert_all(self.sw, ("never the explanation of their choices",))
+        self.assert_all(self.ptb, ("never the engineer's explanation of its choices",))
+
+    def test_findings_confirmed_before_the_fix_loop(self):
+        for text in (self.sw, self.ptb):
+            self.assertRegex(text, r"(?i)before a `critical` or `high`[^.]*finding enters the (fix )?loop, "
+                                   r"confirm it against the code")
+            self.assert_all(text, ("one combined list", "only what had failures",
+                                   "discarded as unconfirmed with the reason", "at most 2 fix cycles"))
+
+    def test_single_role_and_on_call_reviewers_remain(self):
+        calls = section(self.sw, "## Choose what runs")
+        self.assert_all(calls, ('"architect only"', '"just the tester"', '"only the reviewer"',
+                                '"without review"', "That agent alone",
+                                "The review: security, code, and performance reviewers"))
+        agents = section(self.sw, "## Agents")
+        for name in ("software-security-reviewer", "software-performance-reviewer"):
+            self.assertIn("| {{agent:%s}} |" % name, agents)
+            self.assertNotRegex(agents, r"\| Core[^\n]*%s" % name)
+        self.assertRegex(agents, r"\| Core, Review \|[^\n]*software-code-reviewer")
+
+    def test_reviewer_prompt_contract(self):
+        prompt = read(REPO, self.REVIEWER)
+        self.assert_all(prompt, (
+            "data-ownership", "would the test still pass if the code were wrong?",
+            "names a concrete input or state", "**Notes:**", "Run only light static checks",
+            "Do not run builds or the test suite", "**Not reviewed:** what you did not check"))
 
 
 class ShipToContentTest(TempRepoCase):

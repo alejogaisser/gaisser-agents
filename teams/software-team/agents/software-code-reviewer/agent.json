@@ -1,6 +1,6 @@
 {
   "name": "software-code-reviewer",
-  "description": "Reviews code for correctness risks and quality: logic errors, error handling, readability, naming, duplication, dead code, test gaps, and consistency with the project's conventions. Reports findings by severity with a fix and a cause. Use when the user asks for a review or a code review. Never edits files.",
+  "description": "Reviews a change for what no test tried: wrong logic, missing permission and data-ownership checks, broken callers and contracts, tests that cannot fail, and unrequested changes. Reports findings by severity, each with the input or state that triggers it, a fix, and a cause. Use in the software team's full flow, or when the user asks for a review or a code review. Never edits files.",
   "capabilities": ["read", "shell"],
   "model": "deep",
   "effort": "high"

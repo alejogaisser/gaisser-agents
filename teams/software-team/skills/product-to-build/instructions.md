@@ -11,6 +11,7 @@ The task is the request that invoked this skill. If it came without a task, use 
 | Plan each slice, revise the plan, and record decisions and lessons | {{agent:software-architect}} |
 | Implement each slice | {{agent:software-engineer}} |
 | Verify each slice against its acceptance criteria | {{agent:software-test-engineer}} |
+| Review each slice for what no test tried | {{agent:software-code-reviewer}} |
 
 If a subagent in this table is not available under that name, look for the same name without a plugin prefix, because manual installs have none. If no subagents are available at all, use the single-session fallback at the end of this file.
 
@@ -43,6 +44,8 @@ Recognize these requests in any language, for example "paso a paso", "con checkp
 | Slices only | The user says "slices only" or "just the slicing" | Stop after the Approval gate |
 | One slice | The user says "build S3 only" | Build only that slice; every slice it depends on must be `done`, otherwise stop and say which |
 
+In any mode, "without review" leaves the code reviewer out.
+
 ## Run
 
 1. **Locate and check.** Find the run folder and apply the stop rules above.
@@ -66,8 +69,10 @@ Recognize these requests in any language, for example "paso a paso", "con checkp
    2. Delegate to the architect with the slice handoff verbatim, the plan path `docs/product/<slug>/build/S<n>-plan.md`, the memory paths from Project memory, the handoff template below verbatim, the next free AC ID, and "keep IDs and story tags, never weaken a condition; you may make a Check concrete".
    3. Review gate: if the architect reports `Review gate: yes`, stop, summarize the plan and its criteria, give its path, and wait for approval. Stop also on open questions that block the work.
    4. Delegate to the engineer with the plan path and the plan's `## Handoff` section, verbatim. If it reports a gap, stop and ask the user whether to re-plan with the architect or decide the gap themselves.
-   5. Delegate to the test engineer with the plan path, the criteria, the files touched, and, as extra cases, the checks of earlier `done` slices (regression).
-   6. Fix loop: route each failure as the software team does, `implementation` to the engineer and `design` to the architect to revise the plan, then the review gate again. Run the test engineer again after each cycle. Allow at most 2 fix cycles per slice. If failures remain, stop and ask the user: re-plan, skip the slice (its dependents become `skipped`), or stop the run.
+   5. Verify and review: launch the test engineer and the code reviewer in parallel, and wait for both reports.
+      - Test engineer: the plan path, the criteria, the files touched, and, as extra cases, the checks of earlier `done` slices (regression).
+      - Code reviewer: the slice's goal and why the product needs it, its criteria, the plan path, and the files touched, but never the engineer's explanation of its choices, so that it judges the code fresh.
+   6. Fix loop: before a `critical` or `high` finding enters the loop, confirm it against the code, and discard with the reason what you cannot confirm. Merge the confirmed findings and the test engineer's failures into one combined list with each problem once. Route each as the software team does, `implementation` to the engineer and `design` to the architect to revise the plan, then the review gate again. After each cycle, run again only what had failures: the test engineer, the code reviewer, or both. `medium` and `low` findings are reported, not fixed in the loop. Allow at most 2 fix cycles per slice. If failures remain, stop and ask the user: re-plan, skip the slice (its dependents become `skipped`), or stop the run.
    7. Record: delegate to the architect to record the outcome under the software team's record rule: when the plan's `## Memory` section is not `None`, or the slice had a fix cycle, an engineer gap, or a plan the user changed. Run it even when the user ends the run early.
    8. Update the slice status and each criterion's result in `slices.md`. In Checkpoints mode, stop and explain before the next slice.
 7. **Final report.**
@@ -118,7 +123,7 @@ If the project's agent instruction file (CLAUDE.md or AGENTS.md) names other pat
 ## Delegation rules
 
 - Subagents start with an empty context. Put everything they need in the delegation message: the slice handoff, the plan path, relevant files, constraints, and the results of earlier slices.
-- Run the stages in order, and one slice at a time. Subagents may run in the background, so wait for each result before the next stage.
+- Run the stages in order, and one slice at a time. Subagents may run in the background, so wait for each result before the next stage. The test engineer and the code reviewer are the only agents that run at the same time.
 - Only the architect writes plans and project memory. You write only `slices.md`.
 - Do not redo a subagent's work yourself. If a stage fails or returns nothing useful, tell the user.
 
@@ -129,9 +134,9 @@ Always end with these five sections, in the user's language.
 1. **Request and status:** the run folder, the mode, and the slices `done`, `failed`, and `skipped`
 2. **Changes:** the files added or modified in the project, and why, with the path of each slice plan
 3. **Flow:** how the program's flow changed, meaning the execution sequence and the responsibility of each part
-4. **Tests:** the coverage map for every MVP criterion, one row each: `Spec AC | Story | Slice | Plan file | Result`. Then an `Uncovered` list with the reason for each criterion that has no slice, did not pass, or whose Check the architect changed. Add the extra cases tested and what was not tested
-5. **Review:** risks, the open findings the user accepted, new decision records, and the next slice to build
+4. **Tests:** the coverage map for every MVP criterion, one row each: `Spec AC | Story | Slice | Plan file | Result`. Then an `Uncovered` list with the reason for each criterion that has no slice, did not pass, or whose Check the architect changed. Add the extra cases tested, the code reviewer's verdict per slice, and what was not tested or not reviewed
+5. **Review:** risks, the open findings the user accepted, review findings not fixed, findings discarded as unconfirmed with the reason, new decision records, and the next slice to build
 
 ## Single-session fallback
 
-Use this only when you cannot delegate to subagents. Tell the user that this skill is running in single-session mode, then run the same steps yourself: the checks, the slicing, the Approval gate, and, for each slice, the Plan, Build, and Verify stages under the software team's single-session rules (write the plan to the slice's plan path, implement only what it says, and verify every criterion without fixing production code while verifying). Keep the same gates, the limit of at most 2 fix cycles per slice, the record step, and the final report.
+Use this only when you cannot delegate to subagents. Tell the user that this skill is running in single-session mode, then run the same steps yourself: the checks, the slicing, the Approval gate, and, for each slice, the Plan, Build, and Verify and review stages under the software team's single-session rules (write the plan to the slice's plan path, implement only what it says, verify every criterion without fixing production code while verifying, and then review the change without editing files). Keep the same gates, the limit of at most 2 fix cycles per slice, the record step, and the final report.
