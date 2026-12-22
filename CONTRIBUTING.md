@@ -120,7 +120,6 @@ A skill cannot restrict tools: write every prohibition in `## Never`. Write it f
 - `product-team`: built. Three agents (discovery, UX, reviewer) and one role skill (spec) take an idea to a closed product plan with three approval gates, on both targets. It plans only and hands the spec to `software-team`.
 - `game-team`: built. One agent (QA) and four role files (designer, programmer, technical artist, network) for original games in any engine, with per-engine references and the software team's agents borrowed for planning, building, and review, on both targets.
 - Bridge skills: `product-to-build` (in `software-team`) builds a closed product plan slice by slice, and `ship-to-content` (in `content-team`) turns shipped work into reviewed content drafts.
-- `finance-team`: to be designed with the owner first.
 
 ## 11. Test locally
 
