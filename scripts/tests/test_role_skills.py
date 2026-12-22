@@ -11,52 +11,106 @@ import unittest
 
 from test_build import REPO, TempRepoCase, build, errors_of, read
 
-# name: (team, prohibitions stated in ## Never, prohibitions repeated in the first lines)
+# name: (team, every bullet of ## Never, every 'Never' line of the first ten), all word for word, so that
+# an inverted, weakened, or dropped prohibition fails.
 ROLES = {
     "software-devops": (
         "software-team",
-        ("deploy, publish, push images", "cloud, DNS, or production", "real secrets",
-         "never edit application code", "Files to touch", "commit, push, or rewrite git history"),
-        ("deploy", "production", "secrets", "application code", "commit"),
+        (
+            "- Never deploy, publish, push images, trigger remote pipelines, or change cloud, DNS, or production resources.",
+            "- Never write real secrets or credentials into any file.",
+            "- Never change a file outside the Files to touch or anything Out of scope excludes, and never edit application code.",
+            "- Never commit, except on the branch of a worktree assigned to you. Never push or rewrite git history.",
+        ),
+        (
+            "Never deploy, publish, push images, trigger remote pipelines, or change cloud, DNS, or production resources.",
+            "Never write real secrets into a file or edit application code.",
+            "Never commit, except on the branch of a worktree assigned to you, and never push or rewrite git history.",
+        ),
     ),
     "software-db-engineer": (
         "software-team",
-        ("shared, staging, or production databases", "only local or temporary",
-         "drop or rewrite data", "rollback", "Files to touch", "commit, push, or rewrite git history"),
-        ("production databases", "drop or rewrite data", "rollback", "commit"),
+        (
+            "- Never connect to or run migrations, queries, or seeds against shared, staging, or production databases; use only local or temporary ones.",
+            "- Never drop or rewrite data without a migration that the plan or the user asks for and a stated rollback.",
+            "- Never use web search or fetch; work from the project and its tools.",
+            "- Never change a file outside the Files to touch or anything Out of scope excludes.",
+            "- Never commit, except on the branch of a worktree assigned to you. Never push or rewrite git history.",
+        ),
+        (
+            "Never connect to or run anything against shared, staging, or production databases; use only local or temporary ones.",
+            "Never drop or rewrite data without a requested migration and a stated rollback.",
+            "Never commit, except on the branch of a worktree assigned to you, and never push or rewrite git history.",
+        ),
     ),
     "software-diagrammer": (
         "software-team",
-        ("outside the diagrams output folder", "edit project code", "install packages or tools",
-         "fetch anything from the network", "commit, push, or rewrite git history"),
-        ("output folder", "edit project code", "install", "network", "commit"),
+        (
+            "- Never create or edit files outside the diagrams output folder.",
+            "- Never edit project code, the plan, the decision records, or the lessons file.",
+            "- Never install packages or tools, and never fetch anything from the network.",
+            "- Never commit, push, or rewrite git history.",
+        ),
+        (
+            "Never create or edit anything outside the diagrams output folder, and never edit project code.",
+            "Never install tools or fetch from the network, and never commit, push, or rewrite git history.",
+        ),
     ),
     "software-docs-writer": (
         "software-team",
-        ("anything but documentation files", "edit source code", "secrets", "personal data",
-         "run the project's code", "commit, push, or rewrite git history"),
-        ("source code", "documentation files only", "secrets", "commit"),
+        (
+            "- Never create or edit anything but documentation files: Markdown and text documents, the changelog, and documentation site sources.",
+            "- Never edit source code, comments or docstrings in source files, tests, configuration, the plan, the diagrams, the decision records, or the lessons file.",
+            "- Never put secrets, real credentials, or personal data in examples; use obvious placeholders.",
+            "- Never run the project's code, builds, or scripts; verify against the source by reading it.",
+            "- Never commit, push, or rewrite git history.",
+        ),
+        (
+            "Never edit source code, tests, or configuration: create or edit documentation files only.",
+            "Never put secrets or personal data in examples, run the project's code, or commit, push, or rewrite git history.",
+        ),
     ),
     "product-spec": (
         "product-team",
-        ("anything but `spec.md`", "project code", "the brief", "add a feature",
-         "no file paths, schemas, or libraries", "run commands or research the web"),
-        ("anything but `spec.md`", "project code", "add a feature"),
+        (
+            "- Never write anything but `spec.md` (or `spec-<slug>.md`) in the run folder, and never edit project code, the brief, the UX files, or the review.",
+            "- Never add a feature that the brief and the user did not ask for.",
+            "- Never describe how it is implemented: no file paths, schemas, or libraries unless the user set them as constraints.",
+            "- Never run commands or research the web for the spec; research belongs to discovery.",
+        ),
+        (
+            "Never write anything but `spec.md`, never edit the brief, the UX files, or project code.",
+            "Never add a feature that the brief and the user did not ask for; when in doubt, it goes to Later.",
+        ),
     ),
     "content-brand": (
         "content-team",
-        ("anything but `profile.md` and `visual-system.md`", "media policy", "publishing policy",
-         "invent a value", "secret", "personal data", "log into an account", "run commands"),
-        ("anything but `profile.md` and `visual-system.md`", "invent a brand value",
-         "publishing policy"),
+        (
+            "- Never write anything but `profile.md` and `visual-system.md` in the context root, and never write the media policy, the publishing policy, or the tool preferences.",
+            "- Never invent a value, and never copy a filled value into a template, a prompt, or any file outside the project's context root.",
+            "- Never store a secret, a token, or a font file; record a font only as a reference with its source, licence, and project-local path.",
+            "- Never put secrets, proprietary content, or personal data in search queries or URLs.",
+            "- Never log into an account, run commands, or post or change anything through a connector or remote service.",
+        ),
+        (
+            "Never write anything but `profile.md` and `visual-system.md`, and never invent a brand value.",
+            "Never write the media policy, the publishing policy, or the tool preferences; those are the user's decisions.",
+        ),
     ),
     "content-writer": (
         "content-team",
-        ("any file but `copy.md`, `angles.md`, and `drafts.md`", "invent a source",
-         "personal data", "context files or `scout.md`", "post, schedule, or send",
-         "run commands, search the web", "or a diff"),
-        ("invent a source", "post, schedule, or send", "`copy.md`, `angles.md`, and `drafts.md`",
-         "diff", "run commands"),
+        (
+            "- Never write any file but `copy.md`, `angles.md`, and `drafts.md` in the run folder.",
+            "- Never invent a source, a statistic, or a quote, and never write personal data about a third party.",
+            "- Never edit the context files or `scout.md`; report a gap in them instead.",
+            "- Never post, schedule, or send anything.",
+            "- Never run commands, search the web, or use connectors or remote services.",
+            "- Never read the source repository, its history, or a diff: write from the run folder and the context files.",
+        ),
+        (
+            "Never invent a source, statistic, or quote, and never post, schedule, or send anything.",
+            "Never write anything but `copy.md`, `angles.md`, and `drafts.md`, and never read a diff or the source repository, run commands, or use the web.",
+        ),
     ),
 }
 RETIRED_AGENTS = ("product-spec", "content-brand", "content-writer")
@@ -83,11 +137,10 @@ class RoleSkillContractTest(unittest.TestCase):
         _, never, top = ROLES[name]
         body = body_of(name)
         section = body.split("\n## Never\n", 1)[1].split("\n## ", 1)[0]
-        for phrase in never:
-            self.assertIn(phrase, section, (name, phrase))
-        first = "\n".join(body.split("\n")[:build.ROLE_SKILL_TOP_LINES])
-        for phrase in top:
-            self.assertIn(phrase, first, (name, phrase))
+        self.assertEqual([x for x in section.split("\n") if x.startswith("- ")], list(never), name)
+        first = body.split("\n")[:build.ROLE_SKILL_TOP_LINES]
+        self.assertTrue(top, name)
+        self.assertEqual([x for x in first if x.startswith("Never")], list(top), name)
 
     def test_never_devops(self):
         self.check_never("software-devops")
@@ -155,6 +208,22 @@ class RoleSkillContractTest(unittest.TestCase):
                 seen += 1
         self.assertTrue(seen)
 
+    def test_reference_and_asset_paths_exist(self):
+        """Every references/ and assets/ path that a skill names is a file of that skill or of the sibling named."""
+        seen = set()
+        for folder in sorted((REPO / "teams").glob("*/skills/*")):
+            for doc in [folder / "instructions.md", *folder.glob("references/*.md")]:
+                if doc.name == "design-skills.md":  # a catalogue of files inside third-party skills
+                    continue
+                text = doc.read_text(encoding="utf-8")
+                for sibling, rel in re.findall(
+                        r"(?<![\w./-])(?:\.\./([a-z0-9-]+)/)?((?:references|assets)/[A-Za-z0-9_.-]*[A-Za-z0-9])",
+                        text):
+                    owner = folder.parent / sibling if sibling else folder
+                    self.assertTrue((owner / rel).is_file(), (doc.name, folder.name, rel))
+                    seen.add((folder.name, rel))
+        self.assertIn(("game-team", "references/role-designer.md"), seen)
+
 
 class RoleSkillBuildTest(TempRepoCase):
     """Each build rule fails on a bad fixture, with exactly one new error."""
@@ -202,6 +271,22 @@ class RoleSkillBuildTest(TempRepoCase):
     def test_missing_title(self):
         self.with_instructions(lambda t: t.replace("# Product spec\n", "Product spec\n", 1),
                                "'# <Role>' title")
+
+    def test_never_without_a_bullet(self):
+        self.with_instructions(
+            lambda t: t[:t.index("## Never")] + "## Never\n\nNothing here.\n\n" + t[t.index("## Report"):],
+            "'## Never' must list at least one bullet")
+
+    def test_bridge_with_the_team_prefix_is_not_a_role_skill(self):
+        bridge = self.root / "teams/software-team/skills/software-to-content"
+        bridge.mkdir()
+        (bridge / "skill.json").write_text(json.dumps({
+            "name": "software-to-content", "agents": [],
+            "description": "A fixture bridge with its own team's prefix, longer than a role skill may be. " * 5,
+        }), encoding="utf-8")
+        (bridge / "instructions.md").write_text("# Bridge\n\nReads one team's files.\n", encoding="utf-8")
+        self.edit_text("README.md", lambda t: t + "\n`software-to-content`\n")
+        self.assertEqual(self.errors(), self.baseline)
 
     def test_too_many_lines(self):
         self.with_instructions(lambda t: t + "- more\n" * build.ROLE_SKILL_MAX_LINES, "the limit is 120")

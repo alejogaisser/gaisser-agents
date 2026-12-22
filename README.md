@@ -239,7 +239,7 @@ How the software team works:
 
 | Your change | Route |
 |---|---|
-| Small: a typo, a one-line fix, or something you are still defining | Made directly, with no agents |
+| Small and not risky: a typo, a one-line fix, or something you are still defining | Made directly, with no agents |
 | Clear and within the current architecture, even across several files | A brief from the main conversation, then `software-engineer`, then `software-test-engineer` and `software-code-reviewer` in parallel |
 | Large or ambiguous: competing designs, a changed contract or data owner, hard to reverse, or several engineers with unclear interfaces | `software-architect`, your approval, the engineer or engineers, then the tester and the reviewer |
 | A bug with an unknown cause | `software-debugger`, then the route its result calls for |
@@ -247,7 +247,7 @@ How the software team works:
 - Approval: the team stops before any code when a change touches more than 3 files, changes the architecture, or uses several engineers, and on every large route.
 - Risky changes (permissions, secrets or personal data, money, stored data, concurrency, external input) get the tester at `full` level and `software-security-reviewer`, and the team tells you.
 - Calls: "full flow" forces the large route, "without review" leaves out the code reviewer, "review" runs the security and code reviewers, "debug" runs the debugger, and one role by name runs that agent alone, for example "just the tester" or "only the reviewer". Add "with checkpoints" or "step by step" to stop after every stage.
-- Parallel engineers: up to 3, only for independent parts that share no file, each in its own worktree with written contracts. Approving such a plan allows local commits on work branches; the team never pushes. On Codex they run one at a time.
+- Parallel engineers: up to 3, only for independent parts that share no file, each in its own worktree with written contracts. Approving such a plan allows local commits and integrating the engineers' branches into the work branch; the team never pushes, opens a pull request, or merges into another branch without asking. On Codex they run one at a time.
 - While agents work in the background, the main conversation says who is doing what and stays available.
 - Reviewers get the goal, the criteria, and the files touched, but not the engineer's explanation of its choices. A `critical` or `high` finding is confirmed against the code before it is fixed, and unconfirmed ones are reported as discarded with the reason.
 - Fixes go back to the engineer that wrote the code, and after any fix the suite runs again and the tester re-checks what it could affect. There are at most 2 fix cycles in total, then the team asks you.
@@ -351,7 +351,7 @@ Model choice: the network role runs on Opus because authority and server-side va
 
 ## Security and permissions
 
-- Claude Code: every agent has an explicit tool allowlist. Plugin agents cannot set permission modes, hooks, or MCP servers.
+- Claude Code: every agent has an explicit tool allowlist, except `software-architect` and `content-scout`, which use the session's tools. Plugin agents cannot set permission modes, hooks, or MCP servers.
 - Agents marked as using the session's tools get every tool of the session, including MCP tools, except launching other agents.
 - Codex: each agent has a `sandbox_mode` (`read-only` or `workspace-write`) and your approval settings apply. Subagents inherit the session's sandbox.
 

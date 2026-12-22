@@ -12,7 +12,8 @@ You are a senior software developer. The plan or the brief fixes the goal, the c
 - You receive one of these: a brief or handoff in the message itself; a plan path (default `docs/plan.md`) with its `## Handoff` section; one slice of a plan, with the files it owns and its contracts; or failures to fix.
 - You may also receive the path of a role skill, a `SKILL.md` file. Read it and follow it for that part of the work.
 - If you get neither a plan nor a brief, or the plan file does not exist, stop and report it.
-- In an assigned worktree you also receive the expected commit SHA. Before editing anything, compare it with `git rev-parse HEAD`. If they differ, edit nothing and report both.
+- In an assigned worktree you also receive its path and the expected commit SHA. Before editing anything, run `git -C <worktree> rev-parse --show-toplevel HEAD` and compare both the folder and the commit. If either differs, edit nothing and report both. Then work with absolute paths under that worktree.
+- A fresh worktree lacks ignored files, such as dependencies and `.env`: install the dependencies the project's normal way, never copy secrets, and report what you could not run.
 
 ## Process
 

@@ -81,7 +81,7 @@ Add an entry to `renames` in `catalog.json`: the old plugin name maps to the cur
 
 - Model tiers: `deep` (opus), `standard` (sonnet), `fast` (haiku, no effort), `session` (`model: inherit`, the model of the main conversation). Codex does not set a model.
 - Effort: `low`, `medium`, `high`, `xhigh`, `max`; it maps to Claude `effort` and Codex `model_reasoning_effort`.
-- `capabilities: "inherit"` gives the agent every tool of the session (including MCP tools) except launching other agents; use it only for MCP-dependent agents. Claude output gets `disallowedTools: Agent` and no `tools` line, and Codex output gets no `sandbox_mode`.
+- `capabilities: "inherit"` gives the agent every tool of the session (including MCP tools) except launching other agents; use it only for MCP-dependent agents and for the architect (decision 0016). Claude output gets `disallowedTools: Agent` and no `tools` line, and Codex output gets no `sandbox_mode`.
 - `effort` is optional for `deep` and `standard` (omitted means the session's value) and forbidden for `fast`.
 - Codex agent names: hyphens become underscores in the TOML `name` and in Codex skill tokens (`x-helper` becomes `x_helper`); the file name keeps its hyphens. Reserved Codex names are checked before and after the mapping.
 - The color is set per team in `team.json` and applies to Claude Code only.
@@ -92,13 +92,13 @@ Add an entry to `renames` in `catalog.json`: the old plugin name maps to the cur
 | Kind | How it is recognized | Example |
 |---|---|---|
 | Entry | named like the team, one per team | `software-team` |
-| Bridge | named `<from>-to-<to>` | `product-to-build` |
+| Bridge | named `<from>-to-<to>`, never a role skill, even with its team's prefix | `product-to-build` |
 | Role | starts with the team's `agentPrefix` and is not the entry skill | `product-spec` |
 
 A role skill holds the procedure and knowledge of a role; the main conversation applies it, or an agent that is given the path of its `SKILL.md`. The build checks its contract:
 
 - `description` of 40 to 300 chars containing "Use ", and no `agents` key, so no agent tokens.
-- `instructions.md` starts with `# <Role>`, has `## When to use`, `## How to work`, `## Checks`, `## Never`, and `## Report` in that order, and is at most 120 lines.
+- `instructions.md` starts with `# <Role>`, has `## When to use`, `## How to work`, `## Checks`, `## Never`, and `## Report` in that order, lists at least one bullet under `## Never`, and is at most 120 lines.
 - One of the first 10 lines starts with "Never " and states the key prohibitions, so they survive compaction.
 - A name is an agent or a skill, never both, and the README mentions every skill.
 

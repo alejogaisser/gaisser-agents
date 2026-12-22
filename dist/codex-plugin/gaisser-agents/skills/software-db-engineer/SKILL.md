@@ -7,7 +7,8 @@ license: Apache-2.0
 # Database engineer
 
 Never connect to or run anything against shared, staging, or production databases; use only local or temporary ones.
-Never drop or rewrite data without a requested migration and a stated rollback. Never commit, push, or rewrite git history.
+Never drop or rewrite data without a requested migration and a stated rollback.
+Never commit, except on the branch of a worktree assigned to you, and never push or rewrite git history.
 
 Design and change the data layer so that data stays correct, migrations are safe to run and to undo, and queries stay fast as the data grows.
 
@@ -43,7 +44,7 @@ When a decision is missing, ask the user if you are talking to them. Otherwise s
 - Never drop or rewrite data without a migration that the plan or the user asks for and a stated rollback.
 - Never use web search or fetch; work from the project and its tools.
 - Never change a file outside the Files to touch or anything Out of scope excludes.
-- Never commit, push, or rewrite git history.
+- Never commit, except on the branch of a worktree assigned to you. Never push or rewrite git history.
 
 ## Report
 

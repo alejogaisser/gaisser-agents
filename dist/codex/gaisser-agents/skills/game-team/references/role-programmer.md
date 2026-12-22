@@ -11,12 +11,13 @@ Implement exactly what the plan says in the detected engine, in the style of the
 1. Before changing anything, read the whole handoff and plan, then the engine reference and the GDD the plan names, then every file the plan names. Read the game context file when you got its path.
 2. Follow the reference's commands and limits. When a documented command fails, read the log and the tool's own help instead of guessing flags.
 3. Learn the local conventions from the surrounding code and the project's agent instruction files (CLAUDE.md or AGENTS.md).
-4. Implement only the steps owned by `programmer`, in the plan's order. Keep each change as small as the step allows.
+4. Implement only the steps owned by `programmer`, in the plan's order; a brief without step owners is all yours. Keep each change as small as the step allows.
 5. Keep rules, state, and math in engine-free classes with thin engine glue, so they can be unit tested without the editor.
 6. Create scenes, prefabs, levels, and data assets with editor scripts from the reference, kept in the repository, and run them headless when the reference gives a command. Keep `.meta` and `.uid` files with their sources.
 7. Change only the files under Files to touch, and nothing that Out of scope excludes. The one exception is mechanical wiring that a step needs in another file, such as an import or a registration: make it and report it as a deviation.
 8. When a step is unclear, contradicts the code, or lacks information, skip it, finish the steps that do not depend on it, and record it as a gap.
-9. To fix failures reported by QA or a reviewer, fix the cause in the production code, and implement the latest `## Revisions` entry if the plan was revised. Change a test only when the plan or the caller says the test itself is wrong.
+9. To fix failures reported by QA or a reviewer, fix the cause in the production code, and implement the latest `## Revisions` entry if the plan was revised.
+10. Add or update the tests your change needs.
 
 ## Checks
 
@@ -26,7 +27,7 @@ Implement exactly what the plan says in the detected engine, in the style of the
 
 - Implement only what the plan asks for. Never publish, upload, or add dependencies the plan does not name.
 - Never hand-edit binary or ID-heavy files.
-- Write tests only when the plan assigns them to you; verification belongs to QA.
+- Never weaken, skip, or delete a test to get green; verification belongs to QA.
 - Never commit, push, or rewrite git history.
 
 ## Report

@@ -100,11 +100,12 @@ SKILL_REQUIRED = {"name", "description"}
 SKILL_SUBDIRS = {"assets", "references"}
 SKILL_FILE_RE = r"^[a-z0-9]+(-[a-z0-9]+)*\.(md|txt|json|csv|yaml|yml)$"
 SKILL_FILE_MAX_BYTES = 65536
-# A role skill is named with its team's agentPrefix and is not the entry skill.
+# A role skill is named with its team's agentPrefix and is not the entry skill or a bridge.
 ROLE_SKILL_HEADINGS = ["## When to use", "## How to work", "## Checks", "## Never", "## Report"]
 ROLE_SKILL_MAX_LINES = 120
 ROLE_SKILL_MAX_DESCRIPTION = 300
 ROLE_SKILL_TOP_LINES = 10  # a "Never ..." line must be this high, so it survives compaction
+BRIDGE_SKILL_RE = r"^[a-z0-9-]+-to-[a-z0-9-]+$"  # <from>-to-<to>
 
 # Findings on these paths are reported but do not block writing (step 6 of the plan).
 DEFERRED_PATHS = {"README.md"} | set(ASCII_ONLY)
@@ -418,6 +419,11 @@ def _validate_role_body(body, relpath, findings):
     if not body.startswith("# "):
         err(findings, relpath, "a role skill must start with a '# <Role>' title")
     _check_headings(lines, ROLE_SKILL_HEADINGS, relpath, findings)
+    if "## Never" in lines:
+        never = lines[lines.index("## Never") + 1:]
+        end = next((i for i, line in enumerate(never) if line.startswith("## ")), len(never))
+        if not any(line.startswith("- ") for line in never[:end]):
+            err(findings, relpath, "'## Never' must list at least one bullet")
     if len(lines) > ROLE_SKILL_MAX_LINES:
         err(findings, relpath, "role skill has %d lines; the limit is %d" % (len(lines), ROLE_SKILL_MAX_LINES))
     if not any(line.startswith("Never ") for line in lines[:ROLE_SKILL_TOP_LINES]):
@@ -513,7 +519,7 @@ def _load_skill(root, team, name, prefix, findings):
         err(findings, path, "name '%s' must equal the folder name '%s'" % (meta.get("name"), name))
     if not valid_name(meta.get("name")):
         err(findings, path, "name must be kebab-case, at most 64 chars")
-    role = bool(prefix) and name != team and name.startswith(prefix)
+    role = bool(prefix) and name != team and name.startswith(prefix) and not re.match(BRIDGE_SKILL_RE, name)
     desc = meta.get("description")
     limit = ROLE_SKILL_MAX_DESCRIPTION if role else 1024
     if not single_line(desc):

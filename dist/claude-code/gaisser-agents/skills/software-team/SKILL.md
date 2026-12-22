@@ -22,13 +22,13 @@ Pick the route from the work, not from the size of the team.
 | Large or ambiguous: more than one reasonable design with lasting consequences; a changed boundary, public contract, or data owner; hard to reverse; or several engineers whose interfaces are not obvious. File count alone does not make it large | The architect, the user's approval, the engineer or engineers, then the test engineer and code reviewer |
 | A bug whose cause is unknown | The debugger, then the route its result calls for |
 
-A change is **risky** when it involves authentication or permissions, secrets or personal data, money, stored data, concurrency, or external input. Then the test engineer's level is `full`, and you add the security reviewer and tell the user that you did. Parallel engineers also mean `full`. Otherwise the level is `short`.
+A change is **risky** when it involves authentication or permissions, secrets or personal data, money, stored data, concurrency, or external input. A risky change is never Direct: it takes at least the clear route, the test engineer's level is `full`, and you add the security reviewer and tell the user that you did. Parallel engineers also mean `full`. Otherwise the level is `short`.
 
 Limits:
 
 - Stop for the user's approval before any code when the change touches more than 3 files, changes the architecture, or uses several engineers.
 - At most 2 fix cycles per run, and at most 3 engineers at once.
-- Never push, open a pull request, or merge without asking. Commit only when the user asks, or as Parallel engineers allows.
+- Never push, open a pull request, or merge into another branch without asking. Commit only when the user asks, or as Parallel engineers allows.
 - Add no agent that the user did not call and the route does not include. When one would help, suggest it in the final report.
 - Run agents in the background, say who is doing what, and keep answering the user while they work.
 
@@ -44,7 +44,8 @@ Recognize these in any language, for example "solo arquitecto", "con checkpoints
 | "review", "code review", "audit this" | The security and code reviewers in parallel |
 | "performance review" | The code reviewer alone, asked about performance |
 | "debug", "diagnose", "why does this fail" | The debugger |
-| "devops", "db engineer", "diagrams", "docs" | The matching role skill |
+| "devops", "db engineer" | A change to code: the engineer with that skill's path, then the route's verification. Otherwise follow the skill yourself |
+| "diagrams", "docs" | The matching role skill |
 | "with checkpoints", "step by step" | The same run, stopping after every stage to explain it and wait |
 
 Calls can be combined. Stages always run in the order diagnose, plan, build, verify and review, documents, record. "Full flow with review" adds the security reviewer; the code reviewer is already in the flow and runs once.
@@ -80,29 +81,30 @@ A table of this kind in the project's agent instruction file (CLAUDE.md or AGENT
 1. **Diagnose.** Give the debugger everything the user gave about the bug. If it could not reproduce it or two causes remain, stop and ask. Called alone, it fixes nothing: report and ask. Otherwise an `implementation` cause takes the clear route and a `design` cause the large one, with the report copied verbatim into the brief or the architect's task and each reproduction test as an acceptance criterion.
 2. **Brief or plan.** First collect the user's requirements and reasons, and ask about any missing decision that would change the design.
    - **Brief** (clear route): fill in the handoff template yourself. When it needs approval, save it to `docs/plan.md` with `<!-- software-team plan -->` as its first line, show it, and wait. Never overwrite a file that has neither that marker nor an older `<!-- dev-team plan -->` or `<!-- dev-pipeline plan -->` one; use `docs/plan-<task-slug>.md`.
-   - **Architect** (large route): give it the problem and why it matters, not your design, plus the constraints, the plan path, the memory paths, and the template verbatim. It inherits every tool of the session, so tell it to leave connected services alone unless the request needs them. Then check with `git status` that it changed no project code.
-   - **Review gate:** on the large route, and whenever the architect reports `Review gate: yes` or open questions that block the work, summarize the plan and its criteria, give the path, and wait for approval.
+   - **Architect** (large route): give it the problem and why it matters, not your design, plus the constraints, the plan path, the memory paths, and the template verbatim. It inherits every tool of the session, so tell it to leave connected services alone unless the request needs them. Check that it changed no project code: compare `git status` and a hash of the diff (`git diff HEAD | git hash-object --stdin`), leaving out the plan and record files, from before and after its run, so that edits to already dirty files show.
+   - **Review gate:** on the large route, and whenever the architect reports `Review gate: yes` or open questions that block the work, summarize the plan and its criteria, give the path, and wait for approval. With several engineers, say there what approval covers (step 2 of Parallel engineers).
 3. **Build.** Give each engineer the plan path and its `## Handoff` section, or the brief, verbatim, plus any role skill path. Run it on the standard model tier (for example `sonnet`) for clear parts and the deep tier (for example `opus`) for hard ones, when your tool lets you choose per delegation. While an engineer works in the main checkout, do not edit its files, switch branch, stash, or commit. New requests that affect a working agent wait for its report and go as a revision. Settle a gap yourself when it changes neither scope nor structure; otherwise ask the user.
 4. **Verify and review.** Launch the test engineer and the reviewers of the run in parallel, then wait for all their reports.
-   - **Test engineer:** the plan or brief, the criteria, the files touched, the engineer's evidence, and the level.
-   - **Reviewers:** the target (the files touched, or else what the user named, or else the uncommitted changes), the goal and why, the criteria, and the plan path. From an engineer's report pass only the files touched, never the explanation of its choices, so that reviewers judge the code fresh.
-5. **Fix loop.** Before a `critical` or `high` review finding enters the loop, confirm it against the code: check that the input or state it names leads to the wrong result. Discard what you cannot confirm, and keep the reason for the report. `medium` and `low` findings are only reported. A review without a build fixes nothing: report and ask.
-   - Put the confirmed findings and a `Verdict: fail` from the test engineer into one combined list, each problem once, with its cause: `implementation` or `design`.
+   - **Test engineer:** the plan or brief, the criteria, the files touched, the engineer's evidence, and the level. When a criterion needs a long performance run, ask for that run explicitly.
+   - **Reviewers:** the target (what the user named; for committed work, `<base>..HEAD`, where the base SHA is the one recorded before the work started; otherwise the uncommitted changes), the files touched, the goal and why, the criteria, and the plan path. From an engineer's report pass only the files touched, never the explanation of its choices, so that reviewers judge the code fresh.
+5. **Fix loop.** Before a `critical` or `high` review finding enters the loop, confirm it against the code: check that the input or state it names leads to the wrong result. Discard what you cannot confirm, and keep the reason for the report. `medium` and `low` findings are only reported, unless one leaves a criterion unmet. A review without a build fixes nothing: report and ask.
+   - Put the confirmed findings, the failures of a `Verdict: fail`, and every unmet criterion, whoever reports it, into one combined list, each problem once, with its cause: `implementation` or `design`.
    - `implementation` failures go back to the same engineer that wrote that part: continue that agent with its history, and launch another only if it cannot be continued. When the fault is in a test, say that the test itself is wrong.
    - A `design` failure: resolve it yourself when it changes neither scope nor structure. Otherwise the architect revises the plan, or writes one, and you apply the review gate to the revised plan before any more code.
    - After any fix, even one made only for a reviewer finding, the engineer runs the suite and the test engineer re-checks what the fix could affect. Run a reviewer again only if it had a confirmed finding.
    - Each pass is one fix cycle. Allow at most 2 fix cycles; if failures remain, stop and ask the user.
+   - Never close a run with a `not tested` criterion silently: list it as open in the final report.
 6. **Documents.** Run the diagram and documentation skills after the last fix, diagrams first, so that they show the final code.
 7. **Record.** When the run produced a decision worth keeping, a fix cycle, a gap, or a plan the user changed or rejected: the architect records it if it ran, otherwise you do, in the formats of Project memory. Do this even when the user ends the run early.
 
 ## Parallel engineers
 
-Use several only when all of this holds: the parts are independent, no file is shared, the contracts are written, the tree is clean, and the work justifies another checkout. Otherwise one engineer, in order. Where your tool cannot give each agent its own worktree, run them one at a time.
+Use several only when all of this holds: the parts are independent, no file is shared, the contracts are written, the tree is clean apart from the run's own files (plan, brief, records, `slices.md`), and the work justifies another checkout. Otherwise one engineer, in order. Where your tool cannot give each agent its own worktree, run them one at a time.
 
 1. Fix which files each part owns and the contracts between them. What is shared, such as types, schema, lockfile, or registries, is built first as part S0.
-2. Commit S0 on the working branch. The user's approval of the plan covers local commits, never a push.
-3. Launch each engineer in the background in its own worktree, with its model, the expected commit SHA, its files, its contracts, why the work matters, and its criteria. Create the worktree yourself from your commit (`git worktree add -b <branch> <path> <SHA>`) and pass its path: one that a tool creates may start from the remote's default branch instead.
-4. Each engineer compares its HEAD with that SHA before editing, and stops if they differ.
+2. On the default branch, create a work branch first. Record the base SHA, then commit S0 with the run's own files; commit those files even when there is no S0. The user's approval of the plan covers local commits and integrating the run's own engineer branches into the working branch, nothing else: never push, open a pull request, or merge into any other branch without asking.
+3. Launch each engineer in the background in its own worktree, with its model, the worktree's absolute path, the expected commit SHA, its files and plan as absolute paths under that worktree, its contracts, why the work matters, and its criteria. Create the worktree yourself from your commit (`git worktree add -b <branch> <path> <SHA>`) and pass its path: one that a tool creates may start from the remote's default branch instead.
+4. Each engineer confirms both the folder and the commit before editing, and stops if either differs.
 5. Each commits only on its worktree's branch.
 6. Check that every changed file is one the engineer owns, then integrate one branch at a time, with build and tests after each. Resolve a conflict yourself only when it is mechanical; otherwise it goes back to its owner.
 7. The test engineer verifies the integrated result, including the joins, at level `full`.

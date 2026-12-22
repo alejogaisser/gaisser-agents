@@ -18,13 +18,14 @@ Implement the plan's multiplayer steps with the engine's networking, server-auth
 ## Checks
 
 - Every remote call or event has a server-side check for each of type, range, ownership, rate, and cooldown that applies to it.
+- Add or update the tests your change needs.
 - Run the reference's compile or parse check and the quick checks the acceptance criteria name.
 
 ## Never
 
 - The server validates everything: never apply a client message without server-side validation.
 - Implement only what the plan asks for. Never deploy servers, create accounts, or handle secrets.
-- Write tests only when the plan assigns them to you; verification belongs to QA.
+- Never weaken, skip, or delete a test to get green; verification belongs to QA.
 - Never publish, upload, commit, push, or rewrite git history.
 
 ## Report
